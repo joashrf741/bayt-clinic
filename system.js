@@ -676,10 +676,10 @@
         $('pPhone').focus();
       };
     }
-    $('tabNew').onclick = function () { setTab('New'); };
-    $('tabMoney').onclick = function () { setTab('Money'); };
-    $('tabPatients').onclick = function () { setTab('Patients'); };
-    $('tabData').onclick = function () { setTab('Data'); };
+    if ($('tabNew')) { $('tabNew').onclick = function () { setTab('New'); }; }
+    if ($('tabMoney')) { $('tabMoney').onclick = function () { setTab('Money'); }; }
+    if ($('tabPatients')) { $('tabPatients').onclick = function () { setTab('Patients'); }; }
+    if ($('tabData')) { $('tabData').onclick = function () { setTab('Data'); }; }
 
     $('addSvcBtn').onclick = function () { $('svcNew').hidden = !$('svcNew').hidden; if (!$('svcNew').hidden) $('nsName').focus(); };
     $('nsSave').onclick = function () {
