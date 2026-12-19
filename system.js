@@ -653,7 +653,13 @@
   function saveUsers(list) { return setMeta('users', list); }
 
   function seedDoctor(list) {
-    return getMeta('seededDoctor').then(function (r) {
+    /* توحيد اسم حساب الدكتور */
+    var changed = false;
+    list.forEach(function (u) {
+      if ((u.username || '').indexOf('هشام') >= 0 && u.username !== 'د هشام') { u.username = 'د هشام'; changed = true; }
+    });
+    var chain = changed ? saveUsers(list) : Promise.resolve(list);
+    return chain.then(function () { return getMeta('seededDoctor'); }).then(function (r) {
       if (r && r.v) { return list; }
       if (list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
         return setMeta('seededDoctor', 1).then(function () { return list; });
