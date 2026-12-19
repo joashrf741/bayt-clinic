@@ -23,7 +23,8 @@ nav.tabs{display:flex;gap:6px;flex:1 1 auto;justify-content:center;overflow:auto
 nav.tabs button{border:0;background:transparent;color:#c9d8e2;font:inherit;font-weight:800;padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;font-size:.88rem;display:flex;align-items:center;gap:6px}
 nav.tabs button:hover{background:rgba(255,255,255,.1);color:#fff}
 nav.tabs button.on{background:var(--teal);color:#fff}
-.userchip{display:flex;align-items:center;gap:9px;flex:0 0 auto;background:rgba(255,255,255,.08);border-radius:12px;padding:6px 12px}
+.userchip{display:flex;cursor:pointer;align-items:center;gap:9px;flex:0 0 auto;background:rgba(255,255,255,.08);border-radius:12px;padding:6px 12px}
+.userchip{margin-inline-start:auto}
 .userchip .who{line-height:1.2;text-align:right}
 .userchip .hi{font-size:.72rem;color:#bcd4e2;font-weight:700;display:block}
 .userchip .nm{font-size:.82rem;font-weight:900;display:block}
@@ -117,6 +118,7 @@ tr.hit{cursor:pointer}
 #visitDetail .kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:.88rem}
 #visitDetail .kv:last-child{border-bottom:0}
 /* ================= lock ================= */
+#acctModal[hidden]{display:none!important}
 #npModal[hidden]{display:none!important}
 .lock[hidden]{display:none!important}
 .lock{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
@@ -388,7 +390,27 @@ tr.hit{cursor:pointer}
   </div>
 </div>
 
+
+<div id="acctModal" hidden style="position:fixed;inset:0;background:rgba(20,40,55,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:16px;width:100%;max-width:430px;overflow:hidden;box-shadow:0 12px 40px rgba(16,42,67,.3)">
+    <div style="background:var(--navy);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:8px;font-weight:900">👤 حسابي</div>
+    <div style="padding:16px">
+      <div id="acctBody"></div>
+      <div class="row" style="margin-top:14px">
+        <div><label for="acOld">كلمة السر الحالية</label><input id="acOld" type="password" autocomplete="current-password"></div>
+        <div><label for="acNew">كلمة السر الجديدة</label><input id="acNew" type="password" autocomplete="new-password"></div>
+      </div>
+      <p class="err" id="acErr" hidden></p>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" id="acSavePass" style="flex:1 1 auto">تغيير كلمة السر</button>
+        <button class="ghost" id="acLogout" style="flex:0 0 auto;color:#c0392b">خروج</button>
+        <button class="ghost" id="acClose" style="flex:0 0 auto">إغلاق</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-1810"></script>
+<script src="system.js?v=20261219-1830"></script>
 </body>
 </html>
