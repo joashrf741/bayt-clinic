@@ -689,22 +689,34 @@
   function saveUsers(list) { return setMeta('users', list); }
 
   function seedDoctor(list) {
-    /* الأسماء النهائية: «هشام أحمد» دكتور و«يوسف أشرف» أدمن (دخول بالإيميل كمان) */
+    /* الأدوار النهائية: «هشام أحمد» دكتور و«يوسف أشرف» ريسبشن (الدخول بالاسم أو الإيميل) */
     var changed = false;
-    list.forEach(function (u) {
-      var n = u.username || '';
-      if (n.indexOf('هشام') >= 0 && n !== 'هشام أحمد') { u.username = 'هشام أحمد'; u.role = 'doctor'; changed = true; }
-      if (n.indexOf('يوسف') >= 0 && n !== 'يوسف أشرف') { u.username = 'يوسف أشرف'; u.role = 'admin'; u.email = 'joashrf741@gmail.com'; changed = true; }
-    });
-    if (!list.some(function (u) { return (u.username || '').indexOf('يوسف') >= 0; })) {
-      list.push({ id: 'u_you_' + Date.now(), username: 'يوسف أشرف', email: 'joashrf741@gmail.com', role: 'admin', active: true, createdAt: nowStamp() });
-      changed = true;
-    }
-    if (!list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
-      list.push({ id: 'u_doc_' + Date.now(), username: 'هشام أحمد', role: 'doctor', active: true, createdAt: nowStamp() });
-      changed = true;
-    }
-    return (changed ? saveUsers(list) : Promise.resolve(list)).then(function () {
+    return getMeta('roleFix2').then(function (m) {
+      var fixed = !!(m && m.v);
+      list.forEach(function (u) {
+        var n = u.username || '';
+        if (n.indexOf('هشام') >= 0) {
+          if (n !== 'هشام أحمد') { u.username = 'هشام أحمد'; changed = true; }
+          if (u.role !== 'doctor') { u.role = 'doctor'; changed = true; }
+        }
+        if (n.indexOf('يوسف') >= 0) {
+          if (n !== 'يوسف أشرف') { u.username = 'يوسف أشرف'; changed = true; }
+          if (!u.email) { u.email = 'joashrf741@gmail.com'; changed = true; }
+          if (!fixed && u.role === 'admin') { u.role = 'reception'; changed = true; }
+        }
+      });
+      if (!list.some(function (u) { return (u.username || '').indexOf('يوسف') >= 0; })) {
+        list.push({ id: 'u_you_' + Date.now(), username: 'يوسف أشرف', email: 'joashrf741@gmail.com', role: 'reception', active: true, createdAt: nowStamp() });
+        changed = true;
+      }
+      if (!list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
+        list.push({ id: 'u_doc_' + Date.now(), username: 'هشام أحمد', role: 'doctor', active: true, createdAt: nowStamp() });
+        changed = true;
+      }
+      return (changed ? saveUsers(list) : Promise.resolve(list));
+    }).then(function () {
+      return setMeta('roleFix2', true);
+    }).then(function () {
       return getAll('visits').then(function (visits) {
         var dirty = [];
         visits.forEach(function (v) {
