@@ -402,7 +402,7 @@
         searchPatients(name).then(function (list) {
           if (list.length) { showSuggest(list); err.textContent = 'في مريض بالاسم ده — دوس عليه من القايمة فوق، أو دوس «+ مريض جديد» لو شخص تاني.'; err.hidden = false; return; }
           state.mode = 'new'; $('newPatientBox').hidden = false;
-          err.textContent = 'مريض جديد — اكمل البيانات (العنوان/العاملين) ودوس «تم» تاني.';
+          err.textContent = 'مريض جديد — اكمل البيانات (العنوان/العاملين) ودوس «تسجيل الزيارة والمبلغ» تاني.';
           err.hidden = false;
         });
         return;
