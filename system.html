@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سيستم العيادة | بيت الشفاء</title>
+<meta name="theme-color" content="#0a6a66">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--teal:#0a6a66;--teal-800:#054a48;--yellow:#ffd200;--ink:#12312f;--muted:#5d7f7c;--bg:#f2f7f6;--card:#fff;--line:#dbe9e7;--bad:#c0392b;--ok:#1e8e5a}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Cairo","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header.top{position:sticky;top:0;z-index:30;background:var(--teal-800);color:#fff;padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header.top h1{font-size:1rem;margin:0;font-weight:900}
+header.top .sp{flex:1}
+.badge{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 9px;font-size:.72rem;font-weight:700}
+.lockbtn{background:rgba(255,255,255,.14);border:0;color:#fff;font:inherit;font-weight:800;padding:5px 11px;border-radius:999px;cursor:pointer}
+nav.tabs{display:flex;gap:6px;padding:9px 10px 0;flex-wrap:wrap}
+nav.tabs button{flex:1 1 100px;border:1px solid var(--line);background:#fff;color:var(--teal-800);font:inherit;font-weight:800;padding:9px 6px;border-radius:12px;cursor:pointer;font-size:.9rem}
+nav.tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+main{padding:10px;max-width:1000px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+h2{font-size:.95rem;margin:0 0 8px;font-weight:900;color:var(--teal-800);display:flex;align-items:center;gap:6px}
+h2 .n{background:var(--teal);color:#fff;border-radius:999px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem}
+label{display:block;font-size:.78rem;font-weight:800;color:var(--muted);margin:6px 0 3px}
+input,select{width:100%;font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:#fbfdfd;color:var(--ink)}
+input:focus,select:focus{outline:2px solid rgba(10,106,102,.35);border-color:var(--teal)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 140px}
+button.primary{background:var(--teal);color:#fff;border:0;font:inherit;font-weight:900;padding:12px 16px;border-radius:12px;cursor:pointer}
+button.ghost{background:#fff;color:var(--teal-800);border:1px solid var(--line);font:inherit;font-weight:800;padding:9px 12px;border-radius:11px;cursor:pointer}
+button.mini{background:#eef7f6;color:var(--teal-800);border:1px solid var(--line);font:inherit;font-weight:900;width:30px;height:30px;border-radius:9px;cursor:pointer;line-height:1}
+button:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{padding:7px 5px;text-align:right;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-size:.74rem;font-weight:800}
+tr.hit{cursor:pointer}
+tr.hit:hover{background:#f3fbfa}
+.muted{color:var(--muted);font-size:.8rem}
+button.primary:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--bad);font-weight:800;font-size:.84rem;margin-top:6px}
+.pill{display:inline-block;background:#e8f4f2;color:var(--teal-800);border-radius:999px;padding:2px 8px;font-size:.74rem;font-weight:800}
+.pill.site{background:#fff6d6;color:#8a6a00}
+.svc-row{display:grid;grid-template-columns:1fr 84px 96px 92px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.svc-row .nm{font-weight:800;font-size:.9rem}
+.svc-row .pr{color:var(--muted);font-size:.8rem}
+.qty{display:flex;align-items:center;gap:4px}
+.qty input{width:44px;text-align:center;padding:5px 2px}
+.tot{font-weight:900;color:var(--teal-800);font-size:.9rem;text-align:left}
+.totalbar{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding-top:8px;border-top:2px solid var(--line);font-weight:900}
+.totalbar .big{font-size:1.25rem;color:var(--teal-800)}
+.radio{display:flex;gap:8px;margin-top:4px}
+.radio label{display:flex;align-items:center;gap:6px;background:#fbfdfd;border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-weight:800;color:var(--ink);cursor:pointer;flex:1;margin:0;font-size:.9rem}
+.radio input{width:auto}
+.radio label.on{border-color:var(--teal);background:#eef7f6}
+.stat{display:flex;gap:8px;flex-wrap:wrap}
+.stat .box{flex:1 1 120px;background:#f3fbfa;border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat .box .k{font-size:.72rem;color:var(--muted);font-weight:800}
+.stat .box .v{font-size:1.15rem;font-weight:900;color:var(--teal-800)}
+.receipt{background:#fff;border:1px dashed #bbb;border-radius:10px;padding:12px;font-size:.85rem;line-height:1.7}
+.receipt .r-head{text-align:center;font-weight:900;font-size:1rem}
+.receipt .r-row{display:flex;justify-content:space-between;gap:8px}
+.receipt .r-sep{border-top:1px dashed #bbb;margin:7px 0}
+.lock{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#054a48,#0a6a66);display:flex;align-items:center;justify-content:center;padding:18px}
+.lock[hidden]{display:none}
+.lock .box{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:380px;box-shadow:0 18px 50px rgba(0,0,0,.28)}
+.lock h2{font-size:1.05rem;margin:0 0 4px;text-align:center;justify-content:center}
+.lock p.muted{text-align:center;margin:0 0 8px}
+@media print{
+  body{background:#fff}
+  header.top,nav.tabs,.no-print{display:none!important}
+  main{max-width:none;padding:0}
+  .card{border:0;padding:0;margin:0}
+  .receipt{border:0;padding:0;font-size:12pt}
+  @page{size:80mm auto;margin:4mm}
+}
+</style>
+</head>
+<body>
+<div id="jsErr" hidden style="position:fixed;top:0;left:0;right:0;z-index:999;background:#c0392b;color:#fff;font:700 13px/1.5 Tahoma,sans-serif;padding:8px 12px;direction:rtl"></div>
+<div class="lock" id="lockBox">
+  <div class="box">
+    <h2 id="lockTitle">سيستم العيادة</h2>
+    <p class="muted" id="lockSub">اكتب كلمة السر للدخول.</p>
+    <label for="lockPass" id="lockPassLabel">كلمة السر</label>
+    <input id="lockPass" type="password" autocomplete="current-password">
+    <div id="lockPass2Wrap" hidden>
+      <label for="lockPass2">تأكيد كلمة السر</label>
+      <input id="lockPass2" type="password" autocomplete="new-password">
+    </div>
+    <p class="err" id="lockErr" hidden></p>
+    <div class="row" style="margin-top:10px"><button class="primary" id="lockGo">دخول</button></div>
+    <p class="muted" id="lockHint" style="margin-top:8px">كلمة السر بتتخزن مشفّرة على الجهاز ده بس.</p>
+  </div>
+</div>
+
+<header class="top">
+  <h1>سيستم العيادة — بيت الشفاء</h1>
+  <span class="sp"></span>
+  <span class="badge" id="verBadge">نسخة 20261219-1640</span>
+  <span class="badge" id="countBadge">—</span>
+  <button class="lockbtn" id="lockNow">قفل</button>
+</header>
+
+<nav class="tabs">
+  <button id="tabNew" class="on">كشف جديد</button>
+  <button id="tabMoney">فلوس</button>
+  <button id="tabPatients">المرضى</button>
+  <button id="tabData">نسخة احتياطية</button>
+</nav>
+
+<main>
+  <!-- ===== كشف جديد ===== -->
+  <section id="paneNew">
+    <div class="card">
+      <h2><span class="n">١</span> الخدمات</h2>
+      <div id="svcList"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="addSvcBtn">+ خدمة جديدة</button>
+      </div>
+      <div id="svcNew" hidden style="margin-top:8px">
+        <div class="row">
+          <div style="flex:2 1 180px"><label for="nsName">اسم الخدمة</label><input id="nsName" placeholder="مثال: كشف عام"></div>
+          <div><label for="nsPrice">السعر (ج.م)</label><input id="nsPrice" type="number" min="0" step="5" value="100" inputmode="numeric"></div>
+          <div style="flex:0 0 auto"><button class="primary" id="nsSave">حفظ الخدمة</button></div>
+        </div>
+      </div>
+      <div class="totalbar"><span>الإجمالي</span><span class="big" id="grandTotal">0 ج.م</span></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">٢</span> المريض</h2>
+      <label for="pName">الاسم</label>
+      <input id="pName" placeholder="اكتب الاسم — لو عميل قديم هيظهر تحت" autocomplete="off">
+      <div id="suggest" style="margin-top:6px"></div>
+      <div class="row">
+        <div><label for="pPhone">التليفون</label><input id="pPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr"></div>
+        <div><label for="pAge">السن</label><input id="pAge" type="number" min="0" max="120" inputmode="numeric" placeholder="40"></div>
+      </div>
+      <div id="newPatientBox" hidden>
+        <div class="row">
+          <div><label for="pAddr">العنوان</label><input id="pAddr" placeholder="المنطقة، الشارع"></div>
+          <div style="flex:0 0 auto">
+            <label for="pStaff">من العاملين؟</label>
+            <label class="pill" style="display:flex;gap:6px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:11px;cursor:pointer">
+              <input type="checkbox" id="pStaff" style="width:auto"> أيوه
+            </label>
+          </div>
+        </div>
+      </div>
+      <p class="muted" id="patientNote" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">٣</span> الحالة</h2>
+      <div class="radio" id="sourceBox">
+        <label id="srcClinic"><input type="radio" name="src" value="عيادة"> عيادة</label>
+        <label id="srcSite"><input type="radio" name="src" value="موقع"> موقع</label>
+      </div>
+      <p class="err" id="mainErr" hidden></p>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="saveBtn">تم — سجّل</button>
+        <button class="ghost" id="clearBtn">مسح</button>
+      </div>
+    </div>
+
+    <div class="card" id="receiptCard" hidden>
+      <h2>الإيصال</h2>
+      <div class="receipt" id="receiptBox"></div>
+      <div class="row no-print" style="margin-top:10px">
+        <button class="primary" id="printBtn">طباعة</button>
+        <button class="ghost" id="nextBtn">كشف جديد</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>زيارات النهاردة</h2>
+      <div id="todayStats" class="muted"></div>
+      <div id="todayList" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- ===== فلوس ===== -->
+  <section id="paneMoney" hidden>
+    <div class="card">
+      <div class="row">
+        <div><label for="mFrom">من</label><input id="mFrom" type="date"></div>
+        <div><label for="mTo">إلى</label><input id="mTo" type="date"></div>
+        <div style="flex:0 0 auto"><button class="ghost" id="mRefresh">تحديث</button></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>الإجماليات</h2>
+      <div class="stat" id="moneyStats"></div>
+    </div>
+    <div class="card">
+      <h2>عدد كل خدمة</h2>
+      <div id="svcStats"></div>
+    </div>
+    <div class="card">
+      <h2>الحالات</h2>
+      <div id="moneyList"></div>
+    </div>
+  </section>
+
+  <!-- ===== المرضى ===== -->
+  <section id="panePatients" hidden>
+    <div class="card">
+      <h2>بحث</h2>
+      <input id="sQuery" placeholder="اسم / كود / تليفون" autocomplete="off">
+      <div id="sResults" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="sPatientCard" hidden></div>
+  </section>
+
+  <!-- ===== نسخة احتياطية ===== -->
+  <section id="paneData" hidden>
+    <div class="card">
+      <h2>نسخة احتياطية</h2>
+      <p class="muted">البيانات على الجهاز ده بس. نزّل نسخة كل فترة.</p>
+      <div class="row">
+        <button class="primary" id="exportBtn">تصدير نسخة</button>
+        <button class="ghost" id="importBtn">استيراد نسخة</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <div id="importInfo" class="muted" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>أرقام</h2>
+      <div id="dataStats" class="muted"></div>
+      <div class="row" style="margin-top:12px"><button class="ghost" id="wipeBtn" style="color:#c0392b">مسح كل البيانات</button></div>
+    </div>
+  </section>
+</main>
+<div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer;box-shadow:0 -2px 10px rgba(0,0,0,.15)">فيه تحديث جديد — اضغط للتحديث</div>
+<script src="system.js?v=20261219-1640"></script>
+</body>
+</html>
