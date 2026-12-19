@@ -643,84 +643,91 @@
   function sha256(text) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(hex); }
   function hashPass(pass, salt) { return sha256('bayt|' + salt + '|' + pass); }
 
-  /* ---------- المستخدمون والدخول ---------- */
+  /* ---------- المستخدمون والدخول (اسم بس، بدون كلمة سر) ---------- */
   var CURRENT = null;
+  var ROLE_AR = { admin: 'أدمن', reception: 'ريسبشن', doctor: 'دكتور' };
+
+  function roleAr(r) { return ROLE_AR[r] || 'ريسبشن'; }
 
   function getUsers() { return getMeta('users').then(function (r) { return (r && r.v) || []; }); }
   function saveUsers(list) { return setMeta('users', list); }
 
+  function seedDoctor(list) {
+    return getMeta('seededDoctor').then(function (r) {
+      if (r && r.v) { return list; }
+      if (list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
+        return setMeta('seededDoctor', 1).then(function () { return list; });
+      }
+      list.push({ id: 'u_doc_' + Date.now(), username: 'د. هشام', role: 'doctor', active: true, createdAt: nowStamp() });
+      return saveUsers(list).then(function () { return setMeta('seededDoctor', 1); }).then(function () { return list; });
+    });
+  }
+
+  function fillLoginUsers(users) {
+    var sel = $('loginUser');
+    if (!sel) { return; }
+    var act = users.filter(function (u) { return u.active !== false; });
+    sel.innerHTML = act.map(function (u) {
+      return '<option value="' + esc(u.username) + '">' + esc(u.username) + ' — ' + roleAr(u.role) + '</option>';
+    }).join('') || '<option value="">— مفيش حسابات —</option>';
+    sel.hidden = !act.length;
+  }
+
   function showLogin(mode) {
     $('lockBox').hidden = false;
     $('lockErr').hidden = true;
-    $('loginPass').value = ''; $('loginPass2').value = '';
+    $('loginNewName').value = '';
     if (mode === 'setup') {
       $('lockTitle').textContent = 'أول تشغيل — اعمل حساب الأدمن';
-      $('lockSub').textContent = 'مفيش حسابات على الجهاز ده. حدد اسم المستخدم وكلمة السر للأدمن، وبعدها تدخل على طول.';
-      $('loginUser').value = 'admin';
-      $('lockPass2Wrap').hidden = false;
+      $('lockSub').textContent = 'اكتب اسمك (مثال: يوسف) وهيتعمل حساب أدمن على الجهاز ده.';
+      $('loginNewLabel').textContent = 'اسمك';
+      $('loginUser').hidden = true;
       $('lockGo').textContent = 'إنشاء الحساب والدخول';
     } else {
       $('lockTitle').textContent = 'دخول النظام';
-      $('lockSub').textContent = 'اكتب اسم المستخدم وكلمة السر.';
-      $('loginUser').value = '';
-      $('lockPass2Wrap').hidden = true;
+      $('lockSub').textContent = 'اختار حسابك من القايمة أو اكتب اسمك.';
+      $('loginNewLabel').textContent = 'أو اكتب اسم جديد (هيتعمل حساب جديد)';
       $('lockGo').textContent = 'دخول';
     }
-    setTimeout(function () { try { (mode === 'setup' ? $('loginPass') : $('loginUser')).focus(); } catch (e) {} }, 100);
+    setTimeout(function () { try { $('loginNewName').focus(); } catch (e) {} }, 100);
   }
 
-  function loginErr(msg) {
-    var e = $('lockErr'); e.textContent = msg; e.hidden = false;
-  }
+  function loginErr(msg) { var e = $('lockErr'); e.textContent = msg; e.hidden = false; }
 
   function setCurrent(u) {
     CURRENT = u;
     try { sessionStorage.setItem('bayt_user', JSON.stringify({ id: u.id, username: u.username, role: u.role })); } catch (e) {}
     var nm = document.querySelector('.userchip .nm');
-    if (nm) { nm.textContent = u.username + (u.role === 'admin' ? ' · أدمن' : ' · ريسبشن'); }
+    if (nm) { nm.textContent = u.username + ' · ' + roleAr(u.role); }
+  }
+
+  function finishLogin(u) {
+    setCurrent(u);
+    $('lockBox').hidden = true;
+    startApp();
   }
 
   function doLogin() {
-    var btn = $('lockGo');
-    if (btn.disabled) { return; }
-    var uname = ($('loginUser').value || '').trim().toLowerCase();
-    var pass = $('loginPass').value || '';
+    var typed = ($('loginNewName').value || '').trim();
+    var sel = $('loginUser');
+    var picked = (sel && !sel.hidden && sel.value) ? sel.value : '';
+    var name = typed || picked;
     var err = $('lockErr'); err.hidden = true;
-    if (!uname) { loginErr('اكتب اسم المستخدم.'); $('loginUser').focus(); return; }
-    if (!pass) { loginErr('اكتب كلمة السر.'); $('loginPass').focus(); return; }
-    if (!window.crypto || !window.crypto.subtle) { loginErr('المتصفح ده مش بيدعم التشفير — افتح اللينك في Chrome أو Safari.'); return; }
-    btn.disabled = true; btn.textContent = 'جارٍ التحقق…';
-    var restore = function () { btn.disabled = false; btn.textContent = $('lockPass2Wrap').hidden ? 'دخول' : 'إنشاء الحساب والدخول'; };
-
+    if (!name) { loginErr('اختار حساب أو اكتب اسمك.'); $('loginNewName').focus(); return; }
     getUsers().then(function (users) {
-      if (!users.length) {
-        var p2 = $('loginPass2').value || '';
-        if (pass.length < 4) { restore(); loginErr('كلمة السر ٤ حروف/أرقام على الأقل.'); return; }
-        if (pass !== p2) { restore(); loginErr('التأكيد مش مطابق.'); return; }
-        var salt = hex(crypto.getRandomValues(new Uint8Array(8)));
-        return hashPass(pass, salt).then(function (h) {
-          var u = { id: 'u_' + Date.now(), username: uname, salt: salt, pass: h, role: 'admin', active: true, createdAt: nowStamp() };
-          return saveUsers([u]).then(function () { finishLogin(u); });
-        });
+      var found = users.filter(function (u) { return (u.username || '').trim() === name; })[0];
+      if (found) {
+        if (found.active === false) { loginErr('الحساب ده متوقف — كلم الأدمن.'); return; }
+        finishLogin(found); return;
       }
-      var u = users.filter(function (x) { return (x.username || '').toLowerCase() === uname; })[0];
-      if (!u) { restore(); loginErr('مفيش مستخدم بالاسم ده.'); return; }
-      if (u.active === false) { restore(); loginErr('الحساب ده متوقف — كلم الأدمن.'); return; }
-      return hashPass(pass, u.salt).then(function (h) {
-        if (h !== u.pass) { restore(); loginErr('كلمة السر غلط.'); return; }
-        finishLogin(u);
-      });
-    }).catch(function (e) { restore(); loginErr('خطأ: ' + (e && e.message ? e.message : e)); });
-
-    function finishLogin(u) {
-      restore();
-      setCurrent(u);
-      $('lockBox').hidden = true;
-      startApp();
-    }
+      var role = users.length ? 'reception' : 'admin';
+      var u = { id: 'u_' + Date.now(), username: name, role: role, active: true, createdAt: nowStamp() };
+      users.push(u);
+      saveUsers(users).then(function () { finishLogin(u); });
+    }).catch(function (e) { loginErr('خطأ: ' + (e && e.message ? e.message : e)); });
   }
 
-  /* ---------- المستخدمون: إدارة ---------- */
+  /* ---------- إدارة المستخدمين ---------- */
   function renderUsers() {
     var box = $('usersList');
     if (!box) { return; }
@@ -729,50 +736,33 @@
       box.innerHTML = '<table><thead><tr><th>المستخدم</th><th>الدور</th><th>الحالة</th><th></th></tr></thead><tbody>' +
         list.map(function (u) {
           return '<tr><td><strong>' + esc(u.username) + '</strong></td>' +
-            '<td><span class="pill' + (u.role === 'admin' ? ' ok' : '') + '">' + (u.role === 'admin' ? 'أدمن' : 'ريسبشن') + '</span></td>' +
+            '<td><span class="pill' + (u.role === 'admin' ? ' ok' : '') + '">' + roleAr(u.role) + '</span></td>' +
             '<td>' + (u.active === false ? '<span class="pill" style="background:#fdecea;color:#c0392b">موقوف</span>' : '<span class="pill ok">شغّال</span>') + '</td>' +
             '<td style="text-align:left;white-space:nowrap">' +
               '<button class="ghost" data-role="' + esc(u.id) + '" style="padding:5px 10px;font-size:.76rem">تبديل الدور</button> ' +
-              '<button class="ghost" data-pass="' + esc(u.id) + '" style="padding:5px 10px;font-size:.76rem">كلمة سر جديدة</button> ' +
               '<button class="ghost" data-act="' + esc(u.id) + '" style="padding:5px 10px;font-size:.76rem;color:#c0392b">' + (u.active === false ? 'تشغيل' : 'إيقاف') + '</button>' +
             '</td></tr>';
         }).join('') + '</tbody></table>';
       Array.prototype.forEach.call(box.querySelectorAll('[data-act]'), function (b) {
         b.onclick = function () {
           var id = b.getAttribute('data-act');
-          getUsers().then(function (list2) {
-            var u = list2.filter(function (x) { return x.id === id; })[0];
+          getUsers().then(function (l2) {
+            var u = l2.filter(function (x) { return x.id === id; })[0];
             if (!u) { return; }
             if (u.id === (CURRENT && CURRENT.id) && u.active !== false) { alert('مش تقدر توقف حسابك الحالي.'); return; }
             u.active = (u.active === false);
-            saveUsers(list2).then(renderUsers);
+            saveUsers(l2).then(renderUsers);
           });
         };
       });
       Array.prototype.forEach.call(box.querySelectorAll('[data-role]'), function (b) {
         b.onclick = function () {
           var id = b.getAttribute('data-role');
-          getUsers().then(function (list2) {
-            var u = list2.filter(function (x) { return x.id === id; })[0];
+          getUsers().then(function (l2) {
+            var u = l2.filter(function (x) { return x.id === id; })[0];
             if (!u) { return; }
-            u.role = (u.role === 'admin' ? 'reception' : 'admin');
-            saveUsers(list2).then(renderUsers);
-          });
-        };
-      });
-      Array.prototype.forEach.call(box.querySelectorAll('[data-pass]'), function (b) {
-        b.onclick = function () {
-          var id = b.getAttribute('data-pass');
-          var np = prompt('كلمة السر الجديدة (' + '٤ حروف على الأقل' + ')');
-          if (!np || np.length < 4) { return; }
-          getUsers().then(function (list2) {
-            var u = list2.filter(function (x) { return x.id === id; })[0];
-            if (!u) { return; }
-            var salt = hex(crypto.getRandomValues(new Uint8Array(8)));
-            hashPass(np, salt).then(function (h) {
-              u.salt = salt; u.pass = h;
-              saveUsers(list2).then(renderUsers);
-            });
+            u.role = (u.role === 'admin' ? 'reception' : (u.role === 'reception' ? 'doctor' : 'admin'));
+            saveUsers(l2).then(renderUsers);
           });
         };
       });
@@ -780,72 +770,42 @@
   }
 
   function addUser() {
-    var name = ($('nuName').value || '').trim().toLowerCase();
-    var pass = $('nuPass').value || '';
+    var name = ($('nuName').value || '').trim();
     var role = $('nuRole').value || 'reception';
     var err = $('nuErr'); err.hidden = true;
-    if (name.length < 3) { err.textContent = 'اسم المستخدم ٣ حروف على الأقل.'; err.hidden = false; return; }
-    if (pass.length < 4) { err.textContent = 'كلمة السر ٤ حروف/أرقام على الأقل.'; err.hidden = false; return; }
+    if (name.length < 2) { err.textContent = 'اكتب اسم الحساب.'; err.hidden = false; return; }
     getUsers().then(function (list) {
-      if (list.some(function (x) { return (x.username || '').toLowerCase() === name; })) {
+      if (list.some(function (x) { return (x.username || '').trim() === name; })) {
         err.textContent = 'الاسم ده مستخدم بالفعل.'; err.hidden = false; return;
       }
-      var salt = hex(crypto.getRandomValues(new Uint8Array(8)));
-      hashPass(pass, salt).then(function (h) {
-        list.push({ id: 'u_' + Date.now(), username: name, salt: salt, pass: h, role: role, active: true, createdAt: nowStamp() });
-        saveUsers(list).then(function () {
-          $('nuName').value = ''; $('nuPass').value = '';
-          renderUsers();
-        });
+      list.push({ id: 'u_' + Date.now(), username: name, role: role, active: true, createdAt: nowStamp() });
+      saveUsers(list).then(function () {
+        $('nuName').value = '';
+        renderUsers();
+        if (!$('lockBox').hidden) { fillLoginUsers(list); }
       });
     });
   }
 
   function openAcct() {
     if (!CURRENT) { return; }
-    $('acErr').hidden = true; $('acOld').value = ''; $('acNew').value = '';
     Promise.all([visitsBetween(todayKey(), todayKey()), getAll('visits')]).then(function (res) {
       var today = res[0].filter(function (v) { return v.by === CURRENT.username; });
       var all = res[1].filter(function (v) { return v.by === CURRENT.username; });
       var sum = function (l) { return l.reduce(function (a, v) { return a + (+v.total || 0); }, 0); };
       $('acctBody').innerHTML =
-        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الاسم</span><span><strong>' + esc(CURRENT.username) + '</strong></span></div>' +
-        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">اسم المستخدم</span><span>' + esc(CURRENT.username) + '</span></div>' +
-        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الدور</span><span><span class="pill' + (CURRENT.role === 'admin' ? ' ok' : '') + '">' + (CURRENT.role === 'admin' ? 'أدمن' : 'ريسبشن') + '</span></span></div>' +
-        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">زيارات النهاردة</span><span><strong>' + today.length + '</strong> · ' + money(sum(today)) + ' ج.م</span></div>' +
-        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0"><span class="muted">إجمالي زياراته</span><span><strong>' + all.length + '</strong> · ' + money(sum(all)) + ' ج.م</span></div>';
+        '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الاسم</span><span><strong>' + esc(CURRENT.username) + '</strong></span></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الدور</span><span><span class="pill' + (CURRENT.role === 'admin' ? ' ok' : '') + '">' + roleAr(CURRENT.role) + '</span></span></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">زيارات النهاردة</span><span><strong>' + today.length + '</strong> · ' + money(sum(today)) + ' ج.م</span></div>' +
+        '<div style="display:flex;justify-content:space-between;padding:7px 0"><span class="muted">إجمالي زياراته</span><span><strong>' + all.length + '</strong> · ' + money(sum(all)) + ' ج.م</span></div>';
       $('acctModal').hidden = false;
-    });
-  }
-
-  function changeMyPass() {
-    var oldp = $('acOld').value || '', newp = $('acNew').value || '';
-    var err = $('acErr'); err.hidden = true;
-    if (!CURRENT) { return; }
-    if (newp.length < 4) { err.textContent = 'كلمة السر الجديدة ٤ حروف/أرقام على الأقل.'; err.hidden = false; return; }
-    getUsers().then(function (list) {
-      var u = list.filter(function (x) { return x.id === CURRENT.id; })[0];
-      if (!u) { return; }
-      return hashPass(oldp, u.salt).then(function (h) {
-        if (h !== u.pass) { err.textContent = 'كلمة السر الحالية غلط.'; err.hidden = false; return; }
-        var salt = hex(crypto.getRandomValues(new Uint8Array(8)));
-        return hashPass(newp, salt).then(function (nh) {
-          u.salt = salt; u.pass = nh;
-          return saveUsers(list).then(function () {
-            $('acOld').value = ''; $('acNew').value = '';
-            err.textContent = ''; err.hidden = true;
-            alert('كلمة السر اتغيرت.');
-            $('acctModal').hidden = true;
-          });
-        });
-      });
     });
   }
 
   function logout() {
     try { sessionStorage.removeItem('bayt_user'); } catch (e) {}
     CURRENT = null;
-    showLogin('login');
+    getUsers().then(function (users) { fillLoginUsers(users); showLogin('login'); });
   }
 
   /* ---------- ربط ---------- */
@@ -860,8 +820,8 @@
     var uc = document.querySelector('.userchip');
     if (uc) { uc.onclick = openAcct; }
     if ($('acClose')) { $('acClose').onclick = function () { $('acctModal').hidden = true; }; }
-    if ($('acSavePass')) { $('acSavePass').onclick = changeMyPass; }
     if ($('acLogout')) { $('acLogout').onclick = function () { $('acctModal').hidden = true; logout(); }; }
+    if ($('nuRole')) { /* الأدوار: أدمن / ريسبشن / دكتور */ }
     if ($('newPtBtn2')) { $('newPtBtn2').onclick = openNewPatient; }
     if ($('npCancel')) { $('npCancel').onclick = function () { $('npModal').hidden = true; }; }
     if ($('npSave')) { $('npSave').onclick = saveNewPatient; }
@@ -991,10 +951,13 @@
   openDB().then(function () {
     if ($('lockNow')) { $('lockNow').hidden = true; }
     if ($('lockGo')) { $('lockGo').onclick = doLogin; }
-    ['loginUser', 'loginPass', 'loginPass2'].forEach(function (id) {
+    ['loginNewName'].forEach(function (id) {
       if ($(id)) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doLogin(); } }); }
     });
     return getUsers().then(function (users) {
+      return seedDoctor(users);
+    }).then(function (users) {
+      fillLoginUsers(users);
       var saved = null;
       try { saved = JSON.parse(sessionStorage.getItem('bayt_user') || 'null'); } catch (e) {}
       var live = saved && users.filter(function (u) { return u.id === saved.id && u.active !== false; })[0];
