@@ -883,6 +883,7 @@
   /* ---------- ربط ---------- */
   function bind() {
     $('railNew').onclick = function () { setTab('New'); };
+    if ($('railToday')) { $('railToday').onclick = function () { setTab('Today'); }; }
     $('railMoney').onclick = function () { setTab('Money'); };
     $('railPatients').onclick = function () { setTab('Patients'); };
     $('railServices').onclick = function () { setTab('Services'); };
