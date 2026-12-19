@@ -512,7 +512,19 @@
       $('countBadge').textContent = r[0].length + ' مريض';
     });
   }
-  function refreshAll() { renderDataStats(); renderToday(); if (!$('paneMoney').hidden) renderMoney(); }
+  function refreshAll() { renderDataStats(); renderToday(); tickClock(); if (!$('paneMoney').hidden) renderMoney(); }
+
+  function tickClock() {
+    var el = $('hdrClock');
+    if (!el) { return; }
+    var d = new Date();
+    var days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var hh = d.getHours(), mm = ('0' + d.getMinutes()).slice(-2);
+    var ampm = hh >= 12 ? 'م' : 'ص';
+    var h12 = hh % 12; if (h12 === 0) { h12 = 12; }
+    el.textContent = days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()] + ' — ' + h12 + ':' + mm + ' ' + ampm;
+  }
 
   /* ---------- تابات ---------- */
   function setTab(which) {
@@ -723,6 +735,7 @@
     window.addEventListener('hashchange', applyHash);
     if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(function () {}); }
     /* مفيش service worker خلاص — الصفحة بتسحب من النت كل مرة */
+    setInterval(tickClock, 20000);
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (rs) {
         rs.forEach(function (r) { r.unregister().catch(function () {}); });
