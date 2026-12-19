@@ -182,34 +182,21 @@
 
   function renderServices() {
     var box = $('svcList');
-    if (!state.services.length) { box.innerHTML = '<p class="muted">مفيش خدمات — اضغط «+ خدمة جديدة».</p>'; return; }
+    if (!state.services.length) { box.innerHTML = '<p class="muted">مفيش خدمات — اضغط «+ إضافة خدمة جديدة».</p>'; return; }
     box.innerHTML = state.services.map(function (s) {
       var q = +state.qty[s.id] || 0;
-      return '<div class="svc-row' + (q > 0 ? ' on' : '') + '" data-id="' + esc(s.id) + '">' +
+      return '<div class="svc-row' + (q > 0 ? ' on' : '') + '" data-id="' + esc(s.id) + '" title="اضغط لإضافة الخدمة">' +
         '<div class="sico">🩺</div>' +
-        '<div><div class="nm">' + esc(s.name) + '</div><div class="pr">' + money(s.price) + ' ج.م</div></div>' +
-        '<div class="qty"><button class="mini" data-act="minus">−</button>' +
-        '<input type="number" min="0" step="1" value="' + q + '" data-act="qty" inputmode="numeric">' +
-        '<button class="mini" data-act="plus">+</button></div>' +
-        '<div class="tot">' + money((+s.price || 0) * q) + '</div>' +
-        '<div style="text-align:left"><button class="ghost" data-act="edit" style="padding:6px 9px;font-size:.76rem">تعديل</button></div>' +
+        '<div class="sinfo"><div class="nm">' + esc(s.name) + '</div><div class="pr">' + money(s.price) + ' ج.م</div></div>' +
+        (q > 0 ? '<div class="cnt">×' + q + '</div>' : '') +
         '</div>';
     }).join('');
     Array.prototype.forEach.call(box.querySelectorAll('.svc-row'), function (row) {
-      var id = row.getAttribute('data-id');
-      row.addEventListener('click', function (e) {
-        var act = e.target.getAttribute && e.target.getAttribute('data-act');
-        if (!act) return;
-        var q = +state.qty[id] || 0;
-        if (act === 'plus') state.qty[id] = q + 1;
-        else if (act === 'minus') state.qty[id] = Math.max(0, q - 1);
-        else if (act === 'edit') { editService(id); return; }
-        renderServices(); updateTotal();
-      });
-      var inp = row.querySelector('[data-act="qty"]');
-      if (inp) inp.addEventListener('change', function () {
-        state.qty[id] = Math.max(0, parseInt(this.value, 10) || 0);
-        renderServices(); updateTotal();
+      row.addEventListener('click', function () {
+        var id = row.getAttribute('data-id');
+        state.qty[id] = (+state.qty[id] || 0) + 1;
+        renderServices();
+        updateTotal();
       });
     });
     updateTotal();
@@ -225,12 +212,31 @@
     var box = $('sumLines');
     if (!box) { return; }
     var lines = state.services.filter(function (s) { return (+state.qty[s.id] || 0) > 0; });
-    if (!lines.length) { box.className = 'muted'; box.innerHTML = 'اختار خدمة من فوق.'; return; }
+    if (!lines.length) { box.className = 'muted'; box.innerHTML = 'اضغط على الخدمة اللي فوق وهي هتتضاف هنا.'; return; }
     box.className = '';
     box.innerHTML = lines.map(function (s) {
       var q = +state.qty[s.id] || 0;
-      return '<div class="sumline"><span>' + esc(s.name) + (q > 1 ? ' ×' + q : '') + '</span><span><strong>' + money((+s.price || 0) * q) + ' ج.م</strong></span></div>';
+      return '<div class="sumline">' +
+        '<span class="sname">' + esc(s.name) + '</span>' +
+        '<span class="sqty"><button class="mini" data-sum="minus" data-id="' + esc(s.id) + '">−</button>' +
+        '<b>' + q + '</b>' +
+        '<button class="mini" data-sum="plus" data-id="' + esc(s.id) + '">+</button></span>' +
+        '<span class="stot">' + money((+s.price || 0) * q) + ' ج.م</span>' +
+        '<button class="ghost" data-sum="del" data-id="' + esc(s.id) + '" style="padding:5px 10px;font-size:.8rem;color:#c0392b">مسح</button>' +
+        '</div>';
     }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-sum]'), function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var id = b.getAttribute('data-id'), act = b.getAttribute('data-sum');
+        var q = +state.qty[id] || 0;
+        if (act === 'plus') { state.qty[id] = q + 1; }
+        else if (act === 'minus') { state.qty[id] = Math.max(0, q - 1); }
+        else if (act === 'del') { state.qty[id] = 0; }
+        renderServices();
+        updateTotal();
+      };
+    });
   }
 
   /* ---------- إعدادات الخدمات ---------- */
