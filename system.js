@@ -312,6 +312,42 @@
     $('suggest').innerHTML = ''; $('newPatientBox').hidden = true; $('patientNote').textContent = '';
   }
 
+  /* ---------- مريض جديد (مربع) ---------- */
+  function openNewPatient() {
+    $('npName').value = ''; $('npPhone').value = ''; $('npAge').value = '';
+    $('npErr').hidden = true;
+    $('npModal').hidden = false;
+    setTimeout(function () { $('npName').focus(); }, 60);
+  }
+
+  function saveNewPatient() {
+    var name = ($('npName').value || '').trim();
+    var phone = ($('npPhone').value || '').trim();
+    var age = ($('npAge').value || '').trim();
+    var err = $('npErr'); err.hidden = true;
+    if (name.length < 3) { err.textContent = 'اكتب اسم المريض (٣ حروف على الأقل).'; err.hidden = false; $('npName').focus(); return; }
+    if (phone.replace(/\D/g, '').length < 8) { err.textContent = 'اكتب رقم تليفون صحيح.'; err.hidden = false; $('npPhone').focus(); return; }
+    var btn = $('npSave'); btn.disabled = true; btn.textContent = 'جارٍ الإضافة…';
+    var done = function () { btn.disabled = false; btn.textContent = 'إضافة'; };
+    makePatient({ name: name, phone: phone, age: age, address: '', staff: false }).then(function (p) {
+      done();
+      $('npModal').hidden = true;
+      state.patient = p; state.mode = 'old';
+      $('pName').value = p.name;
+      if ($('pNameView')) { $('pNameView').value = p.name; }
+      $('pPhone').value = p.phone || '';
+      $('pAge').value = p.age || '';
+      $('suggest').innerHTML = '';
+      $('newPatientBox').hidden = true;
+      $('patientNote').innerHTML = 'مريض جديد اتسجل: <span class="pill">' + esc(p.code) + '</span> — البيانات اتملت تحت.';
+      refreshAll();
+    }).catch(function (e) {
+      done();
+      err.textContent = 'خطأ في الإضافة: ' + (e && e.message ? e.message : e);
+      err.hidden = false;
+    });
+  }
+
   /* ---------- الحالة ---------- */
   function setSource(v) {
     state.source = v;
@@ -667,14 +703,12 @@
       var lb = $('lockBox');
       if (lb) { lb.hidden = false; showLock('login'); }
     };
-    if ($('newPtBtn2')) {
-      $('newPtBtn2').onclick = function () {
-        state.mode = 'new'; state.patient = null;
-        $('newPatientBox').hidden = false;
-        $('patientNote').textContent = 'مريض جديد — اكمل العنوان وهل من العاملين.';
-        if ($('pNameView')) { $('pNameView').value = ($('pName').value || '').trim(); }
-        $('pPhone').focus();
-      };
+    if ($('newPtBtn2')) { $('newPtBtn2').onclick = openNewPatient; }
+    if ($('npCancel')) { $('npCancel').onclick = function () { $('npModal').hidden = true; }; }
+    if ($('npSave')) { $('npSave').onclick = saveNewPatient; }
+    if ($('npName')) {
+      $('npName').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('npPhone').focus(); } });
+      $('npPhone').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveNewPatient(); } });
     }
     if ($('tabNew')) { $('tabNew').onclick = function () { setTab('New'); }; }
     if ($('tabMoney')) { $('tabMoney').onclick = function () { setTab('Money'); }; }
