@@ -139,8 +139,11 @@
 
   /* ---------- زيارات ---------- */
   function addVisit(patient, data) {
-    var total = 0;
-    data.items.forEach(function (it) { total += (+it.price || 0) * (+it.qty || 0); });
+    var subtotal = 0;
+    data.items.forEach(function (it) { subtotal += (+it.price || 0) * (+it.qty || 0); });
+    var adj = Math.round((+data.adjAmount || 0) * 100) / 100;
+    var total = Math.max(0, subtotal + adj);
+    var paid = data.paid == null ? total : Math.min(+data.paid, total);
     var v = {
       id: 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
       patientId: patient.id, patientCode: patient.code, name: patient.name, phone: patient.phone || '',
@@ -148,8 +151,9 @@
       date: todayKey(), at: nowStamp(),
       source: data.source,
       items: data.items,
-      total: total, paid: data.paid == null ? total : +data.paid,
-      due: Math.max(0, total - (data.paid == null ? total : +data.paid)),
+      subtotal: subtotal, adj: adj, adjKind: data.adjKind || '', adjReason: data.adjReason || '',
+      total: total, paid: paid,
+      due: Math.max(0, total - paid),
       method: data.method || 'كاش'
     };
     return put('visits', v).then(function () {
@@ -175,6 +179,7 @@
   /* ---------- حالة الشاشة ---------- */
   var state = {
     services: [], qty: {}, patient: null, mode: 'lookup', source: '', paid: null,
+    payMethod: 'كاش', adjKind: 'none', adjMode: 'amount', adjValue: 0, adjReason: '',
     suggestTimer: null, lastVisit: null
   };
 
@@ -207,21 +212,48 @@
     renderSummary();
   }
 
+  function adjAmount() {
+    var sub = grandTotal();
+    var kind = $('adjKind') ? $('adjKind').value : 'none';
+    if (kind === 'none') { return 0; }
+    var val = +($('adjValue') ? $('adjValue').value : 0) || 0;
+    if (val <= 0) { return 0; }
+    var mode = $('adjMode') ? $('adjMode').value : 'amount';
+    var amt = (mode === 'percent') ? Math.round(sub * val) / 100 : val;
+    amt = Math.round(amt * 100) / 100;
+    if (kind === 'discount') { return -Math.min(amt, sub); }
+    return amt;
+  }
+
+  function finalTotal() { return Math.max(0, Math.round((grandTotal() + adjAmount()) * 100) / 100); }
+
   function paidValue() {
     var el = $('paidIn');
-    if (!el) { return grandTotal(); }
+    var t = finalTotal();
+    if (!el) { return t; }
     var raw = String(el.value || '').trim();
-    if (raw === '') { return grandTotal(); }
+    if (raw === '') { return t; }
     var n = +raw;
-    if (isNaN(n) || n < 0) { return grandTotal(); }
-    return Math.min(n, grandTotal());
+    if (isNaN(n) || n < 0) { return t; }
+    return Math.min(n, t);
   }
 
   function updateTotal() {
-    var t = grandTotal();
+    var sub = grandTotal(), adj = adjAmount(), t = finalTotal();
     $('grandTotal').textContent = money(t) + ' ج.م';
     var pin = $('paidIn');
     if (pin) { pin.placeholder = money(t); if (pin.value !== '' && (+pin.value || 0) > t) { pin.value = t; } }
+    if ($('adjLine')) {
+      if (adj !== 0) {
+        var kind = $('adjKind').value;
+        var lbl = (kind === 'discount' ? 'خصم' : 'زيادة');
+        if ($('adjMode').value === 'percent') { lbl += ' ' + (+$('adjValue').value || 0) + '%'; }
+        $('adjLine').hidden = false;
+        $('adjLabel').textContent = lbl + ' (قبل: ' + money(sub) + ' ج.م)';
+        $('adjAmount').textContent = (adj < 0 ? '− ' : '+ ') + money(Math.abs(adj)) + ' ج.م';
+        $('adjAmount').className = adj < 0 ? 'minus' : 'plus';
+      } else { $('adjLine').hidden = true; }
+    }
     var paid = paidValue(), due = Math.max(0, t - paid);
     state.paid = paid;
     if ($('dueOut')) {
@@ -229,6 +261,15 @@
       $('dueOut').className = due > 0 ? '' : 'zero';
     }
     renderSummary();
+  }
+
+  function showToast(msg) {
+    var el = $('toast');
+    if (!el) { return; }
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { el.hidden = true; }, 3200);
   }
 
   function renderSummary() {
@@ -333,6 +374,17 @@
     });
   }
 
+  function resetExtras() {
+    if ($('paidIn')) { $('paidIn').value = ''; }
+    if ($('payMethod')) { $('payMethod').value = 'كاش'; }
+    if ($('adjKind')) { $('adjKind').value = 'none'; }
+    if ($('adjMode')) { $('adjMode').value = 'amount'; }
+    if ($('adjValue')) { $('adjValue').value = ''; }
+    if ($('adjReason')) { $('adjReason').value = ''; }
+    state.payMethod = 'كاش'; state.adjKind = 'none'; state.adjValue = 0; state.adjReason = '';
+    if ($('adjLine')) { $('adjLine').hidden = true; }
+  }
+
   function resetPatient() {
     state.patient = null; state.mode = 'lookup';
     $('pName').value = ''; $('pPhone').value = ''; $('pAge').value = ''; $('pAddr').value = '';
@@ -410,16 +462,23 @@
     }
 
     var doSave = function (patient) {
-      addVisit(patient, { items: items, source: state.source, paid: paidValue() }).then(function (v) {
+      addVisit(patient, {
+        items: items, source: state.source, paid: paidValue(),
+        method: ($('payMethod') ? $('payMethod').value : 'كاش'),
+        adjAmount: adjAmount(),
+        adjKind: ($('adjKind') && $('adjKind').value !== 'none') ? $('adjKind').value : '',
+        adjReason: ($('adjReason') ? String($('adjReason').value || '').trim() : '')
+      }).then(function (v) {
         state.lastVisit = v;
         renderReceipt(v, patient);
         $('receiptCard').hidden = false;
         state.qty = {}; state.paid = null;
-        if ($('paidIn')) { $('paidIn').value = ''; }
+        resetExtras();
         resetPatient(); setSource('');
         updateTotal();
         renderServices(); refreshAll();
         $('receiptCard').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        showToast('اتسجلت الزيارة ✓ — جاهز للزيارة اللي بعدها');
       }).catch(function (e) { err.textContent = 'خطأ في الحفظ: ' + e; err.hidden = false; });
     };
 
@@ -447,6 +506,8 @@
       '<div class="r-sep"></div>' + lines +
       '<div class="r-sep"></div>' +
       '<div class="r-row"><span><strong>الإجمالي</strong></span><span><strong>' + money(v.total) + ' ج.م</strong></span></div>' +
+      (+v.adj ? '<div class="r-row"><span>' + (v.adj < 0 ? 'خصم' : 'زيادة') + (v.adjReason ? ' — ' + esc(v.adjReason) : '') + '</span><span>' + (v.adj < 0 ? '− ' : '+ ') + money(Math.abs(v.adj)) + ' ج.م</span></div>' : '') +
+      '<div class="r-row"><span>طريقة الدفع</span><span>' + esc(v.method || 'كاش') + '</span></div>' +
       '<div class="r-row"><span>المدفوع</span><span>' + money(v.paid) + ' ج.م</span></div>' +
       '<div class="r-row"><span>المتبقي</span><span>' + money(v.due) + ' ج.م</span></div>' +
       '<div class="r-row"><span>نوع الفاتورة</span><span>' + esc(srcOf(v.source)) + '</span></div>' +
@@ -496,7 +557,7 @@
             '<td><span class="pill' + (isSite(v.source) ? ' site' : '') + '">' + esc(srcOf(v.source)) + '</span></td>' +
             '<td class="muted">' + esc(v.by || 'غير معروف') + '</td>' +
             '<td><strong>' + money(v.total) + '</strong></td>' +
-            '<td>' + money(pd) + '</td>' +
+            '<td>' + money(pd) + '<div class="muted" style="font-size:.72rem">' + esc(v.method || 'كاش') + '</div></td>' +
             '<td class="due' + (du > 0 ? '' : ' zero') + '">' + money(du) + '</td>' +
             '<td style="text-align:left"><button class="ghost" data-visit="' + esc(v.id) + '" style="padding:6px 11px;font-size:.76rem">عرض التفاصيل</button></td></tr>';
         }).join('') + '</tbody></table></div>';
@@ -522,6 +583,8 @@
         '<div class="kv" style="display:block"><div class="muted" style="margin-bottom:4px">الخدمات</div><div>' + items + '</div></div>' +
         '<div class="kv"><span class="muted">الإجمالي</span><span><strong>' + money(v.total) + ' ج.م</strong></span></div>' +
         '<div class="kv"><span class="muted">بواسطة</span><span>' + esc(v.by || 'غير معروف') + '</span></div>' +
+        (+v.adj ? '<div class="kv"><span class="muted">' + (v.adj < 0 ? 'خصم' : 'زيادة') + (v.adjReason ? ' (' + esc(v.adjReason) + ')' : '') + '</span><span>' + (v.adj < 0 ? '− ' : '+ ') + money(Math.abs(v.adj)) + ' ج.م</span></div>' : '') +
+        '<div class="kv"><span class="muted">طريقة الدفع</span><span>' + esc(v.method || 'كاش') + '</span></div>' +
         '<div class="kv"><span class="muted">المدفوع</span><span>' + money(v.paid == null ? v.total : v.paid) + ' ج.م</span></div>' +
         '<div class="kv"><span class="muted">المتبقي</span><span><strong>' + money(Math.max(0, (+v.total || 0) - (v.paid == null ? (+v.total || 0) : +v.paid || 0))) + ' ج.م</strong></span></div>' +
         '</div></div>';
@@ -533,10 +596,13 @@
     var from = $('mFrom').value || todayKey();
     var to = $('mTo').value || from;
     visitsBetween(from, to).then(function (list) {
-      var total = 0, paid = 0, due = 0, bySvc = {}, clinic = 0, site = 0;
+      var total = 0, paid = 0, due = 0, bySvc = {}, clinic = 0, site = 0, byPay = {};
       list.forEach(function (v) {
         var t = +v.total || 0, p = +v.paid || 0;
         total += t; paid += p; due += Math.max(0, t - p);
+        var mk = v.method || 'كاش';
+        if (!byPay[mk]) { byPay[mk] = { n: 0, sum: 0 }; }
+        byPay[mk].n += 1; byPay[mk].sum += p;
         if (isSite(v.source)) site++; else clinic++;
         (v.items || []).forEach(function (it) {
           var k = it.name;
@@ -552,6 +618,13 @@
         '<div class="box"><div class="k">توتال السعر</div><div class="v">' + money(total) + ' ج.م</div></div>' +
         '<div class="box"><div class="k">المحصّل</div><div class="v">' + money(paid) + ' ج.م</div></div>' +
         '<div class="box"><div class="k">المتبقي</div><div class="v">' + money(due) + ' ج.م</div></div>';
+      var pkeys = Object.keys(byPay);
+      $('payStats').innerHTML = pkeys.length
+        ? '<table><thead><tr><th>طريقة الدفع</th><th>عدد الحالات</th><th>المحصّل</th></tr></thead><tbody>' +
+          pkeys.sort(function (a, b) { return byPay[b].sum - byPay[a].sum; }).map(function (k) {
+            return '<tr><td><strong>' + esc(k) + '</strong></td><td>' + byPay[k].n + '</td><td><strong>' + money(byPay[k].sum) + ' ج.م</strong></td></tr>';
+          }).join('') + '</tbody></table>'
+        : '<p class="muted">مفيش بيانات في الفترة دي.</p>';
       var keys = Object.keys(bySvc);
       $('svcStats').innerHTML = keys.length
         ? '<table><thead><tr><th>الخدمة</th><th>العدد</th><th>الإجمالي</th></tr></thead><tbody>' +
@@ -560,12 +633,68 @@
         : '<p class="muted">مفيش حاجات في الفترة دي.</p>';
       renderByUser(list);
       $('moneyList').innerHTML = list.length
-        ? '<table><thead><tr><th>التاريخ</th><th>الكود</th><th>الاسم</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>' +
+        ? '<div class="tscroll"><table><thead><tr><th>التاريخ</th><th>الكود</th><th>الاسم</th><th>نوع الفاتورة</th><th>الدفع</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>' +
           list.map(function (v) {
+            var pd = (v.paid == null ? (+v.total || 0) : +v.paid || 0);
+            var du = Math.max(0, (+v.total || 0) - pd);
             return '<tr><td class="muted">' + esc(v.date) + '</td><td><span class="pill">' + esc(v.patientCode) + '</span></td><td>' + esc(v.name) +
-              '</td><td>' + esc(srcOf(v.source)) + '</td><td><strong>' + money(v.total) + '</strong></td></tr>';
-          }).join('') + '</tbody></table>'
+              '</td><td>' + esc(srcOf(v.source)) + '</td><td class="muted">' + esc(v.method || 'كاش') + '</td><td><strong>' + money(v.total) + '</strong></td>' +
+              '<td>' + money(pd) + '</td><td class="due' + (du > 0 ? '' : ' zero') + '">' + money(du) + '</td></tr>';
+          }).join('') + '</tbody></table></div>'
         : '<p class="muted">مفيش حالات.</p>';
+    });
+  }
+
+  /* ---------- تسوية الدرج ---------- */
+  function settleKey(d) { return 'settle:' + (d || todayKey()); }
+
+  function loadSettle() {
+    var d = ($('stDate') && $('stDate').value) || todayKey();
+    if ($('stDate')) { $('stDate').value = d; }
+    getMeta(settleKey(d)).then(function (r) {
+      var v = (r && r.v) || null;
+      if ($('stOpen')) { $('stOpen').value = (v && v.open != null) ? v.open : ''; }
+      if ($('stCount')) { $('stCount').value = (v && v.counted != null) ? v.counted : ''; }
+      renderSettle();
+    });
+  }
+
+  function renderSettle() {
+    if (!$('stOut')) { return; }
+    var d = ($('stDate') && $('stDate').value) || todayKey();
+    var open = +($('stOpen') ? $('stOpen').value : 0) || 0;
+    var rawCounted = $('stCount') ? String($('stCount').value || '').trim() : '';
+    visitsBetween(d, d).then(function (list) {
+      var cash = 0, other = 0;
+      list.forEach(function (v) {
+        var pd = (v.paid == null ? (+v.total || 0) : +v.paid || 0);
+        if ((v.method || 'كاش') === 'كاش') { cash += pd; } else { other += pd; }
+      });
+      var expected = open + cash;
+      var counted = rawCounted === '' ? null : (+rawCounted || 0);
+      var diff = counted == null ? null : Math.round((counted - expected) * 100) / 100;
+      $('stOut').innerHTML =
+        '<div class="box"><div class="k">كاش محصّل النهاردة</div><div class="v">' + money(cash) + ' ج.م</div></div>' +
+        '<div class="box"><div class="k">المفروض في الدرج</div><div class="v">' + money(expected) + ' ج.م</div></div>' +
+        '<div class="box"><div class="k">الكاش المعدود</div><div class="v">' + (counted == null ? '—' : money(counted) + ' ج.م') + '</div></div>' +
+        '<div class="box"><div class="k">الفرق</div><div class="v" style="color:' + (diff == null ? '#6b7f8c' : (Math.abs(diff) < 0.01 ? '#1e8e5a' : '#c0392b')) + '">' +
+          (diff == null ? '—' : (diff > 0 ? '+ ' : (diff < 0 ? '− ' : '')) + money(Math.abs(diff)) + ' ج.م') + '</div></div>';
+      var msg = '';
+      if (diff != null && Math.abs(diff) < 0.01) { msg = 'الدرج مظبوط ✓'; }
+      else if (diff != null && diff < 0) { msg = 'ناقص ' + money(Math.abs(diff)) + ' ج.م عن المفروض.'; }
+      else if (diff != null && diff > 0) { msg = 'زيادة ' + money(diff) + ' ج.م عن المفروض.'; }
+      if (other > 0) { msg += (msg ? ' · ' : '') + 'فيه ' + money(other) + ' ج.م محصّلة بغير الكاش (' + esc('فودافون كاش/إنستاباي/فيزا') + ') مش داخلة الدرج.'; }
+      $('stNote').textContent = msg;
+    });
+  }
+
+  function saveSettle() {
+    var d = ($('stDate') && $('stDate').value) || todayKey();
+    var open = ($('stOpen') && $('stOpen').value !== '') ? +$('stOpen').value : 0;
+    var counted = ($('stCount') && $('stCount').value !== '') ? +$('stCount').value : null;
+    setMeta(settleKey(d), { open: open, counted: counted, at: nowStamp(), by: (CURRENT && CURRENT.username) || '' }).then(function () {
+      showToast('اتحفظت تسوية يوم ' + d + ' ✓');
+      renderSettle();
     });
   }
 
@@ -658,7 +787,7 @@
       if ($('rail' + k)) { $('rail' + k).classList.toggle('on', k === which); }
     });
     if (which === 'Today') renderToday();
-    if (which === 'Money') renderMoney();
+    if (which === 'Money') { renderMoney(); loadSettle(); }
     if (which === 'Services') { renderSvcSettings(); renderUsers(); }
     if (which === 'Data') renderDataStats();
   }
@@ -942,10 +1071,15 @@
     });
 
     if ($('paidIn')) { $('paidIn').addEventListener('input', function () { updateTotal(); }); }
+    ['adjKind', 'adjMode', 'adjValue'].forEach(function (id) {
+      if ($(id)) { $(id).addEventListener('input', updateTotal); $(id).addEventListener('change', updateTotal); }
+    });
+    if ($('adjReason')) { $('adjReason').addEventListener('input', function () { state.adjReason = this.value; }); }
+    if ($('payMethod')) { $('payMethod').addEventListener('change', function () { state.payMethod = this.value; }); }
     $('saveBtn').onclick = save;
     $('clearBtn').onclick = function () {
       state.qty = {}; state.paid = null;
-      if ($('paidIn')) { $('paidIn').value = ''; }
+      resetExtras();
       resetPatient(); setSource(''); $('mainErr').hidden = true;
       renderServices(); updateTotal();
     };
@@ -953,7 +1087,7 @@
     $('nextBtn').onclick = function () {
       $('receiptCard').hidden = true;
       state.qty = {}; state.paid = null;
-      if ($('paidIn')) { $('paidIn').value = ''; }
+      resetExtras();
       resetPatient(); setSource(''); $('mainErr').hidden = true;
       renderServices(); updateTotal(); $('pName').focus();
     };
@@ -973,6 +1107,14 @@
         });
       };
     }
+    if ($('payMethod')) { $('payMethod').value = 'كاش'; }
+    if ($('adjKind')) { $('adjKind').value = 'none'; }
+    if ($('stDate')) { $('stDate').value = todayKey(); }
+    if ($('stSave')) { $('stSave').onclick = saveSettle; }
+    if ($('stDate')) { $('stDate').addEventListener('change', loadSettle); }
+    ['stOpen', 'stCount'].forEach(function (id) {
+      if ($(id)) { $(id).addEventListener('input', renderSettle); }
+    });
     $('mFrom').value = todayKey(); $('mTo').value = todayKey();
     $('mRefresh').onclick = renderMoney;
     $('mFrom').onchange = renderMoney; $('mTo').onchange = renderMoney;
