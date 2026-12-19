@@ -62,6 +62,7 @@
   function reqP(r) { return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
   function getAll(store) { return reqP(tx(store).getAll()); }
   function put(store, obj) { return reqP(tx(store, 'readwrite').put(obj)); }
+  function del(store, key) { return reqP(tx(store, 'readwrite').delete(key)); }
   function getMeta(k) { return reqP(tx('meta').get(k)); }
   function setMeta(k, v) { return put('meta', { k: k, v: v }); }
 
@@ -138,7 +139,7 @@
     data.items.forEach(function (it) { total += (+it.price || 0) * (+it.qty || 0); });
     var v = {
       id: 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-      patientId: patient.id, patientCode: patient.code, name: patient.name,
+      patientId: patient.id, patientCode: patient.code, name: patient.name, phone: patient.phone || '',
       date: todayKey(), at: nowStamp(),
       source: data.source,
       items: data.items,
@@ -210,10 +211,53 @@
       });
     });
     updateTotal();
+    renderSummary();
   }
 
   function updateTotal() {
     $('grandTotal').textContent = money(grandTotal()) + ' ج.م';
+    renderSummary();
+  }
+
+  function renderSummary() {
+    var box = $('sumLines');
+    if (!box) { return; }
+    var lines = state.services.filter(function (s) { return (+state.qty[s.id] || 0) > 0; });
+    if (!lines.length) { box.className = 'muted'; box.innerHTML = 'اختار خدمة من فوق.'; return; }
+    box.className = '';
+    box.innerHTML = lines.map(function (s) {
+      var q = +state.qty[s.id] || 0;
+      return '<div class="sumline"><span>' + esc(s.name) + (q > 1 ? ' ×' + q : '') + '</span><span><strong>' + money((+s.price || 0) * q) + ' ج.م</strong></span></div>';
+    }).join('');
+  }
+
+  /* ---------- إعدادات الخدمات ---------- */
+  function renderSvcSettings() {
+    var box = $('svcSettings');
+    if (!box) { return; }
+    if (!state.services.length) { box.innerHTML = '<p class="muted">مفيش خدمات.</p>'; return; }
+    box.innerHTML = '<table><thead><tr><th>الخدمة</th><th>السعر</th><th></th></tr></thead><tbody>' +
+      state.services.map(function (s) {
+        return '<tr><td><strong>' + esc(s.name) + '</strong></td><td>' + money(s.price) + ' ج.م</td>' +
+          '<td style="text-align:left"><button class="ghost" data-edit="' + esc(s.id) + '" style="padding:6px 12px;font-size:.8rem">تعديل</button> ' +
+          '<button class="ghost" data-del="' + esc(s.id) + '" style="padding:6px 12px;font-size:.8rem;color:#c0392b">حذف</button></td></tr>';
+      }).join('') + '</tbody></table>';
+    Array.prototype.forEach.call(box.querySelectorAll('[data-edit]'), function (b) {
+      b.onclick = function () { editService(b.getAttribute('data-edit')); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-del]'), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-del');
+        var s = state.services.filter(function (x) { return x.id === id; })[0];
+        if (!s) { return; }
+        if (!confirm('تحذف «' + s.name + '»؟ الخدمة هتختفي من القايمة، والزيارات القديمة مش هتتأثر.')) { return; }
+        del('services', id).then(function () {
+          state.services = state.services.filter(function (x) { return x.id !== id; });
+          delete state.qty[id];
+          renderServices(); renderSvcSettings();
+        });
+      };
+    });
   }
 
   function editService(id) {
@@ -223,7 +267,7 @@
     var price = prompt('السعر', s.price); if (price === null) return;
     s.name = name.trim() || s.name;
     s.price = +price || 0;
-    put('services', s).then(renderServices);
+    put('services', s).then(function () { renderServices(); renderSvcSettings(); });
   }
 
   /* ---------- المريض ---------- */
@@ -339,15 +383,23 @@
 
   /* ---------- زيارات النهاردة ---------- */
   function renderToday() {
-    visitsBetween(todayKey(), todayKey()).then(function (list) {
-      var total = 0; list.forEach(function (v) { total += +v.total || 0; });
-      $('todayStats').innerHTML = 'عدد الحالات: <strong>' + list.length + '</strong> · إجمالي: <strong>' + money(total) + ' ج.م</strong>';
-      if (!list.length) { $('todayList').innerHTML = '<p class="muted">مفيش زيارات النهاردة.</p>'; return; }
-      $('todayList').innerHTML = '<table><thead><tr><th>الوقت</th><th>الكود</th><th>الاسم</th><th>الخدمات</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>' +
+    Promise.all([visitsBetween(todayKey(), todayKey()), getAll('patients')]).then(function (res) {
+      var all = res[0], pmap = {};
+      res[1].forEach(function (p) { pmap[p.id] = p; });
+      var total = 0; all.forEach(function (v) { total += +v.total || 0; });
+      $('todayStats').innerHTML = 'عدد الحالات: <strong>' + all.length + '</strong> · إجمالي: <strong>' + money(total) + ' ج.م</strong>';
+      var q = normAr(($('todaySearch') ? $('todaySearch').value : '') || '');
+      var list = q ? all.filter(function (v) {
+        return normAr(v.name || '').indexOf(q) >= 0 || normAr(v.patientCode || '').indexOf(q) >= 0 || String(v.phone || '').indexOf(q) >= 0;
+      }) : all;
+      if (!all.length) { $('todayList').innerHTML = '<p class="muted">مفيش زيارات النهاردة.</p>'; return; }
+      if (!list.length) { $('todayList').innerHTML = '<p class="muted">مفيش نتايج في زيارات النهاردة.</p>'; return; }
+      $('todayList').innerHTML = '<table><thead><tr><th>الوقت</th><th>الكود</th><th>الاسم</th><th>الهاتف</th><th>الخدمات</th><th>النوع</th><th>الإجمالي</th></tr></thead><tbody>' +
         list.map(function (v) {
           var s = (v.items || []).map(function (i) { return i.name + (i.qty > 1 ? ' ×' + i.qty : ''); }).join(' + ');
           return '<tr><td class="muted">' + esc(String(v.at).slice(11)) + '</td><td><span class="pill">' + esc(v.patientCode) + '</span></td>' +
-            '<td>' + esc(v.name) + '</td><td class="muted">' + esc(s) + '</td><td><span class="pill' + (v.source === 'موقع' ? ' site' : '') + '">' + esc(v.source) + '</span></td>' +
+            '<td><strong>' + esc(v.name) + '</strong></td><td class="muted" dir="ltr">' + esc(v.phone || (pmap[v.patientId] && pmap[v.patientId].phone) || '—') + '</td><td class="muted">' + esc(s) + '</td>' +
+            '<td><span class="pill' + (v.source === 'موقع' ? ' site' : '') + '">' + esc(v.source) + '</span></td>' +
             '<td><strong>' + money(v.total) + '</strong></td></tr>';
         }).join('') + '</tbody></table>';
     });
@@ -464,16 +516,18 @@
 
   /* ---------- تابات ---------- */
   function setTab(which) {
-    ['New', 'Money', 'Patients', 'Data'].forEach(function (k) {
+    ['New', 'Money', 'Patients', 'Services', 'Data'].forEach(function (k) {
       $('pane' + k).hidden = (k !== which);
       $('tab' + k).classList.toggle('on', k === which);
     });
     if (which === 'Money') renderMoney();
+    if (which === 'Services') renderSvcSettings();
     if (which === 'Data') renderDataStats();
   }
   function applyHash() {
     var h = (location.hash || '').replace('#', '');
     if (h === 'money') setTab('Money');
+    else if (h === 'services') setTab('Services');
     else if (h === 'patients') setTab('Patients');
     else if (h === 'data') setTab('Data');
     else setTab('New');
@@ -614,6 +668,21 @@
       renderServices(); $('pName').focus();
     };
 
+    if ($('todaySearch')) { $('todaySearch').addEventListener('input', function () { renderToday(); }); }
+    if ($('addSvcBtn2')) {
+      $('addSvcBtn2').onclick = function () { $('svcNew2').hidden = !$('svcNew2').hidden; if (!$('svcNew2').hidden) { $('nsName2').focus(); } };
+      $('nsSave2').onclick = function () {
+        var name = ($('nsName2').value || '').trim();
+        var price = +$('nsPrice2').value || 0;
+        if (!name) { $('nsName2').focus(); return; }
+        var obj = { id: 'sv_' + Date.now(), name: name, price: price, order: state.services.length };
+        put('services', obj).then(function () {
+          state.services.push(obj);
+          $('nsName2').value = ''; $('nsPrice2').value = 100; $('svcNew2').hidden = true;
+          renderServices(); renderSvcSettings();
+        });
+      };
+    }
     $('mFrom').value = todayKey(); $('mTo').value = todayKey();
     $('mRefresh').onclick = renderMoney;
     $('mFrom').onchange = renderMoney; $('mTo').onchange = renderMoney;
