@@ -3,105 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>سيستم العيادة | بيت الشفاء</title>
-<meta name="theme-color" content="#0a6a66">
+<title>نظام استقبال العيادة | بيت الشفاء</title>
+<meta name="theme-color" content="#203B52">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--navy:#203B52;--navy-700:#1a3044;--teal:#42AAA5;--teal-700:#2f8b87;--bg:#F4F7F7;--card:#fff;--line:#e3eaea;--ink:#1f2d3a;--muted:#6b7f8c;--bad:#c0392b;--ok:#1e8e5a}
+:root{--navy:#203B52;--navy2:#1b3347;--teal:#42AAA5;--teal2:#2f8b87;--bg:#F4F7F7;--card:#fff;--line:#e3eaea;--ink:#1f2d3a;--muted:#6b7f8c;--bad:#c0392b}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Cairo","Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
-/* ---------- top bar ---------- */
-header.top{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;padding:0 16px;display:flex;align-items:center;gap:14px;height:60px;box-shadow:0 1px 3px rgba(16,42,67,.18)}
-.brand{display:flex;align-items:center;gap:9px;flex:0 0 auto}
-.brandlogo{height:36px;width:auto;display:block}
-.brandname{font-weight:900;font-size:1.02rem;letter-spacing:.2px}
-nav.tabs{display:flex;gap:4px;flex:1 1 auto;justify-content:center;flex-wrap:nowrap;overflow:auto}
-nav.tabs button{border:0;background:transparent;color:#c9d8e2;font:inherit;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap;font-size:.92rem}
-nav.tabs button:hover{background:rgba(255,255,255,.09);color:#fff}
+#jsErr{position:fixed;top:0;left:0;right:0;z-index:999;background:#c0392b;color:#fff;font:700 13px/1.5 Tahoma,sans-serif;padding:8px 12px;direction:rtl}
+/* ================= header ================= */
+header.top{position:sticky;top:0;z-index:40;background:linear-gradient(180deg,#24405A,#1E3purple);background:var(--navy);color:#fff;height:64px;display:flex;align-items:center;gap:16px;padding:0 18px;box-shadow:0 2px 6px rgba(16,42,67,.18)}
+.brand{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.brandlogo{height:40px;width:40px;object-fit:contain;background:#fff;border-radius:50%;padding:4px}
+.brandtxt{line-height:1.15}
+.brandtitle{font-weight:900;font-size:1.02rem;display:block}
+.brandsub{font-size:.68rem;color:#9fd6d2;display:block;font-weight:700}
+.clockchip{display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border-radius:10px;padding:5px 12px;font-size:.72rem;font-weight:800;color:#dbe9f2;line-height:1.35;white-space:nowrap}
+nav.tabs{display:flex;gap:6px;flex:1 1 auto;justify-content:center;overflow:auto}
+nav.tabs button{border:0;background:transparent;color:#c9d8e2;font:inherit;font-weight:800;padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;font-size:.88rem;display:flex;align-items:center;gap:6px}
+nav.tabs button:hover{background:rgba(255,255,255,.1);color:#fff}
 nav.tabs button.on{background:var(--teal);color:#fff}
-.topright{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.clock{font-size:.78rem;font-weight:700;color:#cfe0ea;white-space:nowrap}
-.workgrid{display:grid;grid-template-columns:1fr 330px;gap:12px;align-items:start}
-.main-col,.side-col{min-width:0}
-.side-col .card:last-child{margin-bottom:12px}
-@media(max-width:1020px){.workgrid{grid-template-columns:1fr}}
-.badge{background:rgba(255,255,255,.12);border-radius:999px;padding:4px 11px;font-size:.76rem;font-weight:700}
-.lockbtn{background:rgba(255,255,255,.12);border:0;color:#fff;font:inherit;font-weight:800;padding:6px 12px;border-radius:9px;cursor:pointer}
-/* ---------- layout ---------- */
-main{max-width:1020px;margin:0 auto;padding:16px 14px 60px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(32,59,82,.05)}
-.card h2{font-size:.95rem;margin:0 0 12px;font-weight:800;color:var(--navy);display:flex;align-items:center;gap:8px}
-.card h2::before{content:"";width:4px;height:15px;border-radius:3px;background:var(--teal);display:inline-block}
-label{display:block;font-size:.8rem;font-weight:700;color:var(--muted);margin:0 0 5px}
-input,select,textarea{width:100%;font:inherit;font-size:.95rem;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);outline:none}
+.userchip{display:flex;align-items:center;gap:9px;flex:0 0 auto;background:rgba(255,255,255,.08);border-radius:12px;padding:6px 12px}
+.userchip .who{line-height:1.2;text-align:right}
+.userchip .hi{font-size:.72rem;color:#bcd4e2;font-weight:700;display:block}
+.userchip .nm{font-size:.82rem;font-weight:900;display:block}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:1rem}
+/* ================= shell ================= */
+.shell{display:flex;align-items:stretch;min-height:calc(100vh - 64px)}
+aside.rail{flex:0 0 88px;background:linear-gradient(180deg,#2C4A63,#20384B);padding:14px 8px;display:flex;flex-direction:column;gap:8px;position:sticky;top:64px;height:calc(100vh - 64px)}
+.rail button{border:0;background:transparent;color:#b9cdda;font:inherit;font-size:.66rem;font-weight:800;border-radius:12px;padding:10px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;line-height:1.1}
+.rail button .ico{font-size:1.15rem}
+.rail button:hover{background:rgba(255,255,255,.08);color:#fff}
+.rail button.on{background:var(--teal);color:#fff}
+.rail .sp{flex:1}
+main{flex:1 1 auto;min-width:0;padding:16px 18px 70px;max-width:1320px;margin:0 auto}
+/* ================= cards ================= */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(32,59,82,.05);overflow:hidden}
+.card>.hd{background:#f7fafa;border-bottom:1px solid var(--line);padding:11px 15px;display:flex;align-items:center;gap:8px;font-weight:900;color:var(--navy);font-size:.92rem}
+.card>.hd .ico{color:var(--teal);font-size:1rem}
+.card>.hd .sp{flex:1}
+.card>.bd{padding:14px 15px}
+.card.navy>.hd{background:var(--navy);color:#fff;border-bottom:0}
+.card.navy>.hd .ico{color:#8fd3cf}
+h2{font-size:.92rem;margin:0 0 12px;font-weight:900;color:var(--navy)}
+label{display:block;font-size:.76rem;font-weight:800;color:var(--muted);margin:0 0 5px}
+input,select,textarea{width:100%;font:inherit;font-size:.92rem;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);outline:none}
 input:focus,select:focus{border-color:var(--teal);box-shadow:0 0 0 3px rgba(66,170,165,.15)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .row>div{flex:1 1 150px}
-button.primary{background:var(--teal);color:#fff;border:0;font:inherit;font-weight:800;padding:12px 22px;border-radius:11px;cursor:pointer;font-size:1rem}
-button.primary:hover{background:var(--teal-700)}
+button.primary{background:var(--teal);color:#fff;border:0;font:inherit;font-weight:900;padding:12px 20px;border-radius:11px;cursor:pointer;font-size:.98rem}
+button.primary:hover{background:var(--teal2)}
 button.primary:disabled{opacity:.55;cursor:not-allowed}
-button.ghost{background:#fff;border:1px solid var(--line);color:var(--navy);font:inherit;font-weight:700;padding:10px 16px;border-radius:11px;cursor:pointer}
-button.ghost:hover{border-color:var(--teal);color:var(--teal-700)}
-button.mini{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:1.05rem;font-weight:800;cursor:pointer;line-height:1}
-button.mini:hover{border-color:var(--teal);color:var(--teal-700)}
-.muted{color:var(--muted);font-size:.85rem}
-.err{color:var(--bad);font-size:.85rem;font-weight:700;margin:6px 0 0}
-/* ---------- services ---------- */
-#svcList{display:flex;flex-direction:column;gap:8px}
-.svc-row{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:12px;border:1px solid var(--line);border-radius:11px;padding:9px 12px}
-.svc-row.on{border-color:var(--teal);background:#f6fbfa}
-.svc-row .nm{font-weight:800;font-size:.95rem}
-.svc-row .pr{color:var(--muted);font-size:.8rem}
+button.ghost{background:#fff;border:1px solid var(--line);color:var(--navy);font:inherit;font-weight:800;padding:10px 15px;border-radius:11px;cursor:pointer;font-size:.88rem}
+button.ghost:hover{border-color:var(--teal);color:var(--teal2)}
+button.mini{width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:1.05rem;font-weight:900;cursor:pointer;line-height:1}
+button.mini:hover{border-color:var(--teal);color:var(--teal2)}
+.muted{color:var(--muted);font-size:.84rem}
+.err{color:var(--bad);font-size:.85rem;font-weight:800;margin:6px 0 0}
+/* ================= patient ================= */
+.patientbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.patientbar .search{flex:1 1 260px;position:relative}
+.patientbar .search input{padding-right:34px}
+.patientbar .search .mag{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.fieldgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.field{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:#fff}
+.field .ic{color:var(--teal);font-size:1rem}
+.field .in{flex:1;min-width:0}
+.field .in label{margin:0 0 2px}
+.field input{border:0;padding:0;font-weight:800;background:transparent}
+.field input:focus{box-shadow:none}
+.tagold{display:inline-flex;align-items:center;gap:5px;background:#eef6f6;color:var(--teal2);border-radius:999px;padding:3px 10px;font-size:.74rem;font-weight:900}
+/* ================= services ================= */
+#svcList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.svc-row{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}
+.svc-row.on{border-color:var(--teal);background:#f7fcfb;box-shadow:0 0 0 2px rgba(66,170,165,.12)}
+.svc-row .sico{width:34px;height:34px;border-radius:10px;background:#eef6f6;color:var(--teal2);display:flex;align-items:center;justify-content:center;font-size:1rem}
+.svc-row .nm{font-weight:900;font-size:.92rem}
+.svc-row .pr{color:var(--muted);font-size:.78rem}
 .svc-row .qty{display:flex;align-items:center;gap:6px}
-.svc-row .qty input{width:52px;text-align:center;padding:6px 4px;font-weight:800}
-.svc-row .tot{font-weight:800;min-width:64px;text-align:left;color:var(--navy)}
-/* ---------- summary ---------- */
-#sumLines{font-size:.9rem}
-.sumline{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)}
+.svc-row .qty input{width:48px;text-align:center;padding:6px 2px;font-weight:900}
+.svc-row .tot{font-weight:900;min-width:62px;text-align:left;color:var(--navy)}
+/* ================= side ================= */
+.workgrid{display:grid;grid-template-columns:1fr 336px;gap:12px;align-items:start}
+.main-col,.side-col{min-width:0}
+.typebtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.typebtns label{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:14px 8px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:900;color:var(--navy);font-size:.88rem;background:#fff}
+.typebtns label .ic{font-size:1.15rem;color:var(--teal2)}
+.typebtns label:has(input:checked){border-color:var(--teal);background:#f2fbfa;color:var(--teal2);box-shadow:0 0 0 2px rgba(66,170,165,.12)}
+.typebtns input{display:none}
+#sumLines{font-size:.88rem}
+.sumline{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
 .sumline:last-child{border-bottom:0}
-.totalbar{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:2px solid var(--line)}
-.totalbar .big{font-size:1.9rem;font-weight:900;color:var(--navy)}
-/* ---------- radios ---------- */
-.radio{display:flex;gap:10px}
-.radio label{display:flex;align-items:center;gap:8px;flex:1;margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;cursor:pointer;font-weight:800;color:var(--ink);font-size:.95rem}
-.radio label:has(input:checked){border-color:var(--teal);background:#f2fbfa;color:var(--teal-700)}
-.radio input{width:auto;margin:0}
-/* ---------- tables ---------- */
-table{width:100%;border-collapse:collapse;font-size:.88rem}
-th{text-align:right;color:var(--muted);font-weight:700;font-size:.78rem;padding:8px 6px;border-bottom:1px solid var(--line)}
-td{padding:9px 6px;border-bottom:1px solid #f1f5f5}
+.totalbar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:12px;border-top:2px solid var(--line)}
+.totalbar .lbl{font-weight:900}
+.totalbar .big{font-size:1.75rem;font-weight:900;color:var(--navy)}
+/* ================= tables ================= */
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th{text-align:right;color:var(--muted);font-weight:800;font-size:.76rem;padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 6px;border-bottom:1px solid #f1f5f5;vertical-align:middle}
 tr:last-child td{border-bottom:0}
 tbody tr:hover{background:#f8fbfb}
-.pill{background:#eef6f6;color:var(--teal-700);border-radius:999px;padding:2px 9px;font-size:.76rem;font-weight:800;white-space:nowrap}
+.pill{background:#eef6f6;color:var(--teal2);border-radius:999px;padding:3px 10px;font-size:.74rem;font-weight:900;white-space:nowrap}
 .pill.site{background:#eef2f8;color:#33587a}
+.pill.ok{background:#eafaf1;color:#1e8e5a}
 tr.hit{cursor:pointer}
-/* ---------- stats ---------- */
+/* ================= stats ================= */
 .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .stat .box{background:#f7fafa;border:1px solid var(--line);border-radius:11px;padding:11px 12px;text-align:center}
-.stat .k{font-size:.76rem;color:var(--muted);font-weight:700}
+.stat .k{font-size:.74rem;color:var(--muted);font-weight:800}
 .stat .v{font-size:1.15rem;font-weight:900;color:var(--navy);margin-top:3px}
-/* ---------- receipt ---------- */
+/* ================= receipt / detail ================= */
 .receipt{border:1px dashed var(--line);border-radius:11px;padding:14px}
-@media print{header.top,nav.tabs,.no-print,#updBar{display:none!important}main{padding:0}.card{border:0;box-shadow:none}@page{size:80mm auto;margin:4mm}}
-/* ---------- lock ---------- */
+#visitDetail .kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:.88rem}
+#visitDetail .kv:last-child{border-bottom:0}
+/* ================= lock ================= */
 .lock[hidden]{display:none!important}
 .lock{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
 .lock .box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:360px}
-.lock h2{margin:0 0 6px;font-size:1.1rem}
-@media(max-width:760px){
+.lock h2{margin:0 0 6px;font-size:1.05rem}
+/* ================= print / responsive ================= */
+@media print{header.top,aside.rail,nav.tabs,.no-print,#updBar,.patientbar,.typebtns{display:none!important}main{padding:0}.card{border:0;box-shadow:none}@page{size:80mm auto;margin:4mm}}
+@media(max-width:1150px){.workgrid{grid-template-columns:1fr}#svcList{grid-template-columns:1fr}}
+@media(max-width:820px){
   header.top{height:auto;flex-wrap:wrap;padding:8px 10px;gap:8px}
-  nav.tabs{order:3;width:100%;justify-content:flex-start;padding-bottom:2px}
-  .svc-row{grid-template-columns:1fr auto;row-gap:8px}
-  .svc-row .tot{text-align:right}
+  nav.tabs{order:4;width:100%;justify-content:flex-start;padding-bottom:2px}
+  .shell{flex-direction:column}
+  aside.rail{flex-direction:row;width:100%;height:auto;position:static;overflow:auto;padding:8px}
+  .rail button{flex:0 0 auto;min-width:74px}
+  .rail .sp{display:none}
+  .fieldgrid{grid-template-columns:1fr}
   main{padding:10px 8px 70px}
 }
 </style>
 </head>
 <body>
-<div id="jsErr" hidden style="position:fixed;top:0;left:0;right:0;z-index:999;background:#c0392b;color:#fff;font:700 13px/1.5 Tahoma,sans-serif;padding:8px 12px;direction:rtl"></div>
-<div class="lock" id="lockBox">
+<div id="jsErr" hidden></div>
+
+<div class="lock" id="lockBox" hidden>
   <div class="box">
-    <h2 id="lockTitle">سيستم العيادة</h2>
+    <h2 id="lockTitle">نظام استقبال العيادة</h2>
     <p class="muted" id="lockSub">اكتب كلمة السر للدخول.</p>
     <label for="lockPass" id="lockPassLabel">كلمة السر</label>
     <input id="lockPass" type="password" autocomplete="current-password">
@@ -116,176 +156,207 @@ tr.hit{cursor:pointer}
 </div>
 
 <header class="top">
-  <div class="brand"><img class="brandlogo" src="assets/logo.png" alt="بيت الشفاء"><span class="brandname" id="verBadge">ريسبشن</span></div>
+  <div class="brand">
+    <img class="brandlogo" src="assets/logo.png" alt="بيت الشفاء">
+    <span class="brandtxt"><span class="brandtitle" id="verBadge">نظام استقبال العيادة</span><span class="brandsub">معاها أفضلك</span></span>
+  </div>
+  <div class="clockchip" id="hdrClock">—</div>
   <nav class="tabs">
-    <button id="tabNew" class="on">الاستقبال</button>
-    <button id="tabPatients">المرضى</button>
-    <button id="tabMoney">الحسابات</button>
-    <button id="tabServices">إعدادات الخدمات</button>
-    <button id="tabData">النسخ الاحتياطي</button>
+    <button id="tabNew" class="on">🏠 الاستقبال</button>
+    <button id="tabPatients">👥 المرضى</button>
+    <button id="tabMoney">📊 الحسابات</button>
+    <button id="tabServices">⚙️ إعدادات الخدمات</button>
+    <button id="tabData">💾 النسخ الاحتياطي</button>
   </nav>
-  <div class="topright">
-    <span class="clock" id="hdrClock">—</span>
-    <span class="badge" id="countBadge">—</span>
-    <button class="lockbtn" id="lockNow">قفل</button>
+  <div class="userchip">
+    <div class="who"><span class="hi">أهلاً بك</span><span class="nm">موظف الاستقبال</span></div>
+    <div class="avatar">👤</div>
   </div>
 </header>
 
-<main>
-  <!-- ===== الاستقبال ===== -->
-  <section id="paneNew">
-   <div class="workgrid">
-    <div class="main-col">
-    <div class="card">
-      <h2>بيانات المريض</h2>
-      <div class="row">
-        <div style="flex:2 1 240px"><label for="pName">الاسم</label><input id="pName" placeholder="اكتب الاسم — لو عميل قديم هيظهر تحت" autocomplete="off"></div>
-        <div><label for="pPhone">الهاتف</label><input id="pPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr"></div>
-        <div style="flex:0 0 110px"><label for="pAge">السن</label><input id="pAge" type="number" min="0" max="120" inputmode="numeric" placeholder="40"></div>
+<div class="shell">
+  <aside class="rail">
+    <button id="railNew" class="on"><span class="ico">🏠</span>الرئيسية</button>
+    <button id="railMoney"><span class="ico">📊</span>الحسابات</button>
+    <button id="railPatients"><span class="ico">👥</span>المرضى</button>
+    <button id="railServices"><span class="ico">⚙️</span>الإعدادات</button>
+    <button id="railData"><span class="ico">💾</span>النسخ الاحتياطي</button>
+    <div class="sp"></div>
+    <button id="railExit"><span class="ico">🚪</span>خروج</button>
+  </aside>
+
+  <main>
+    <!-- ===== الاستقبال ===== -->
+    <section id="paneNew">
+      <div class="card">
+        <div class="hd"><span class="ico">👤</span> بيانات المريض <span class="sp"></span><span class="badge" id="countBadge" style="background:#eef6f6;color:#2f8b87;border-radius:999px;padding:3px 10px;font-size:.74rem;font-weight:900">—</span></div>
+        <div class="bd">
+          <div class="patientbar">
+            <div class="search"><span class="mag">🔍</span><input id="pName" placeholder="ابحث باسم المريض أو رقم الهاتف..." autocomplete="off"></div>
+            <button class="ghost" id="newPtBtn2">+ مريض جديد</button>
+          </div>
+          <div id="suggest" style="margin-bottom:10px"></div>
+          <div class="fieldgrid">
+            <div class="field"><span class="ic">👤</span><div class="in"><label for="pName2">الاسم</label><input id="pNameView" placeholder="اسم المريض" readonly></div></div>
+            <div class="field"><span class="ic">📞</span><div class="in"><label for="pPhone">رقم الهاتف</label><input id="pPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr"></div></div>
+            <div class="field"><span class="ic">🎂</span><div class="in"><label for="pAge">السن</label><input id="pAge" type="number" min="0" max="120" inputmode="numeric" placeholder="—"></div></div>
+          </div>
+          <div id="newPatientBox" hidden style="margin-top:10px">
+            <div class="row">
+              <div><label for="pAddr">العنوان</label><input id="pAddr" placeholder="المنطقة، الشارع"></div>
+              <div style="flex:0 0 auto">
+                <label for="pStaff">من العاملين؟</label>
+                <label class="pill" style="display:flex;gap:6px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:11px;cursor:pointer;background:#fff;color:var(--ink)">
+                  <input type="checkbox" id="pStaff" style="width:auto"> أيوه
+                </label>
+              </div>
+            </div>
+          </div>
+          <p class="muted" id="patientNote" style="margin:8px 0 0"></p>
+        </div>
       </div>
-      <div id="suggest" style="margin-top:8px"></div>
-      <div id="newPatientBox" hidden style="margin-top:10px">
-        <div class="row">
-          <div><label for="pAddr">العنوان</label><input id="pAddr" placeholder="المنطقة، الشارع"></div>
-          <div style="flex:0 0 auto">
-            <label for="pStaff">من العاملين؟</label>
-            <label class="pill" style="display:flex;gap:6px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:11px;cursor:pointer;background:#fff;color:var(--ink)">
-              <input type="checkbox" id="pStaff" style="width:auto"> أيوه
-            </label>
+
+      <div class="workgrid">
+        <div class="main-col">
+          <div class="card navy">
+            <div class="hd"><span class="ico">🩺</span> الخدمات الطبية</div>
+            <div class="bd">
+              <div id="svcList"></div>
+              <div class="row" style="margin-top:10px">
+                <button class="ghost" id="addSvcBtn">+ إضافة خدمة جديدة</button>
+              </div>
+              <div id="svcNew" hidden style="margin-top:10px">
+                <div class="row">
+                  <div style="flex:2 1 180px"><label for="nsName">اسم الخدمة</label><input id="nsName" placeholder="مثال: كشف عام"></div>
+                  <div><label for="nsPrice">السعر (ج.م)</label><input id="nsPrice" type="number" min="0" step="5" value="100" inputmode="numeric"></div>
+                  <div style="flex:0 0 auto"><button class="primary" id="nsSave">حفظ الخدمة</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side-col">
+          <div class="card">
+            <div class="hd"><span class="ico">📋</span> نوع الزيارة</div>
+            <div class="bd">
+              <div class="typebtns" id="sourceBox">
+                <label id="srcClinic"><input type="radio" name="src" value="عيادة"><span class="ic">🏥</span> عيادة</label>
+                <label id="srcSite"><input type="radio" name="src" value="موقع"><span class="ic">🏠</span> زيارة خارجية</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="hd"><span class="ico">🧾</span> ملخص الحساب</div>
+            <div class="bd">
+              <div id="sumLines" class="muted">اختار خدمة من فوق.</div>
+              <div class="totalbar"><span class="lbl">الإجمالي النهائي</span><span class="big" id="grandTotal">0 ج.م</span></div>
+              <p class="err" id="mainErr" hidden></p>
+              <div class="row" style="margin-top:12px">
+                <button class="primary" id="saveBtn" style="flex:1 1 auto">✓ تسجيل الزيارة وحفظها</button>
+                <button class="ghost" id="clearBtn" style="flex:0 0 auto">مسح</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="card" id="receiptCard" hidden>
+        <div class="hd"><span class="ico">✅</span> تم الحفظ — الإيصال</div>
+        <div class="bd">
+          <div class="receipt" id="receiptBox"></div>
+          <div class="row no-print" style="margin-top:10px">
+            <button class="primary" id="printBtn">طباعة</button>
+            <button class="ghost" id="nextBtn">زيارة جديدة</button>
           </div>
         </div>
       </div>
-      <p class="muted" id="patientNote" style="margin:8px 0 0"></p>
-    </div>
 
-    <div class="card">
-      <h2>الخدمات</h2>
-      <div id="svcList"></div>
-      <div class="row" style="margin-top:10px">
-        <button class="ghost" id="addSvcBtn">+ خدمة جديدة</button>
-      </div>
-      <div id="svcNew" hidden style="margin-top:10px">
-        <div class="row">
-          <div style="flex:2 1 180px"><label for="nsName">اسم الخدمة</label><input id="nsName" placeholder="مثال: كشف عام"></div>
-          <div><label for="nsPrice">السعر (ج.م)</label><input id="nsPrice" type="number" min="0" step="5" value="100" inputmode="numeric"></div>
-          <div style="flex:0 0 auto"><button class="primary" id="nsSave">حفظ الخدمة</button></div>
+      <div class="card">
+        <div class="hd"><span class="ico">📅</span> زيارات اليوم <span class="sp"></span><span id="todayStats" class="muted" style="font-weight:800"></span></div>
+        <div class="bd">
+          <div style="margin-bottom:10px"><input id="todaySearch" placeholder="🔍 بحث في زيارات اليوم (اسم / كود / هاتف)" autocomplete="off"></div>
+          <div id="todayList"></div>
+          <div id="visitDetail" hidden style="margin-top:12px"></div>
         </div>
       </div>
-    </div>
+    </section>
 
-    </div><!-- /main-col -->
-    <aside class="side-col">
-    <div class="card">
-      <h2>نوع الزيارة</h2>
-      <div class="radio" id="sourceBox">
-        <label id="srcClinic"><input type="radio" name="src" value="عيادة"> عيادة</label>
-        <label id="srcSite"><input type="radio" name="src" value="موقع"> موقع</label>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>ملخص الحساب</h2>
-      <div id="sumLines" class="muted">اختار خدمة من فوق.</div>
-      <div class="totalbar"><span style="font-weight:800">الإجمالي</span><span class="big" id="grandTotal">0 ج.م</span></div>
-      <p class="err" id="mainErr" hidden></p>
-      <div class="row" style="margin-top:12px">
-        <button class="primary" id="saveBtn" style="flex:1 1 auto">تسجيل الزيارة وحفظها</button>
-        <button class="ghost" id="clearBtn" style="flex:0 0 auto">مسح</button>
-      </div>
-    </div>
-
-    </aside>
-   </div><!-- /workgrid -->
-
-    <div class="card" id="receiptCard" hidden>
-      <h2>الإيصال</h2>
-      <div class="receipt" id="receiptBox"></div>
-      <div class="row no-print" style="margin-top:10px">
-        <button class="primary" id="printBtn">طباعة</button>
-        <button class="ghost" id="nextBtn">زيارة جديدة</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>زيارات النهاردة</h2>
-      <div id="todayStats" class="muted"></div>
-      <div style="margin:10px 0"><input id="todaySearch" placeholder="بحث في زيارات النهاردة (اسم / كود / هاتف)" autocomplete="off"></div>
-      <div id="todayList"></div>
-    </div>
-  </section>
-
-  <!-- ===== الحسابات ===== -->
-  <section id="paneMoney" hidden>
-    <div class="card">
-      <div class="row">
-        <div><label for="mFrom">من</label><input id="mFrom" type="date"></div>
-        <div><label for="mTo">إلى</label><input id="mTo" type="date"></div>
-        <div style="flex:0 0 auto"><button class="ghost" id="mRefresh">تحديث</button></div>
-      </div>
-    </div>
-    <div class="card">
-      <h2>الإجماليات</h2>
-      <div class="stat" id="moneyStats"></div>
-    </div>
-    <div class="card">
-      <h2>عدد كل خدمة</h2>
-      <div id="svcStats"></div>
-    </div>
-    <div class="card">
-      <h2>الحالات</h2>
-      <div id="moneyList"></div>
-    </div>
-  </section>
-
-  <!-- ===== المرضى ===== -->
-  <section id="panePatients" hidden>
-    <div class="card">
-      <h2>بحث عن مريض</h2>
-      <input id="sQuery" placeholder="اسم / كود / تليفون" autocomplete="off">
-      <div id="sResults" style="margin-top:8px"></div>
-    </div>
-    <div class="card" id="sPatientCard" hidden></div>
-  </section>
-
-  <!-- ===== إعدادات الخدمات ===== -->
-  <section id="paneServices" hidden>
-    <div class="card">
-      <h2>إعدادات الخدمات</h2>
-      <p class="muted">عدّل الاسم أو السعر أو احذف خدمة. التعديل بيأثر على الزيارات الجديدة، والزيارات القديمة بتفضل بسعرها.</p>
-      <div id="svcSettings" style="margin-top:10px"></div>
-      <div class="row" style="margin-top:12px">
-        <button class="ghost" id="addSvcBtn2">+ خدمة جديدة</button>
-      </div>
-      <div id="svcNew2" hidden style="margin-top:10px">
-        <div class="row">
-          <div style="flex:2 1 180px"><label for="nsName2">اسم الخدمة</label><input id="nsName2" placeholder="مثال: كشف عام"></div>
-          <div><label for="nsPrice2">السعر (ج.م)</label><input id="nsPrice2" type="number" min="0" step="5" value="100" inputmode="numeric"></div>
-          <div style="flex:0 0 auto"><button class="primary" id="nsSave2">حفظ الخدمة</button></div>
+    <!-- ===== الحسابات ===== -->
+    <section id="paneMoney" hidden>
+      <div class="card">
+        <div class="hd"><span class="ico">📊</span> الحسابات</div>
+        <div class="bd">
+          <div class="row">
+            <div><label for="mFrom">من</label><input id="mFrom" type="date"></div>
+            <div><label for="mTo">إلى</label><input id="mTo" type="date"></div>
+            <div style="flex:0 0 auto"><button class="ghost" id="mRefresh">تحديث</button></div>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+      <div class="card"><div class="hd"><span class="ico">💵</span> الإجماليات</div><div class="bd"><div class="stat" id="moneyStats"></div></div></div>
+      <div class="card"><div class="hd"><span class="ico">🧮</span> عدد كل خدمة</div><div class="bd"><div id="svcStats"></div></div></div>
+      <div class="card"><div class="hd"><span class="ico">📋</span> الحالات</div><div class="bd"><div id="moneyList"></div></div></div>
+    </section>
 
-  <!-- ===== النسخ الاحتياطي ===== -->
-  <section id="paneData" hidden>
-    <div class="card">
-      <h2>نسخة احتياطية</h2>
-      <p class="muted">البيانات على الجهاز ده بس. نزّل نسخة كل فترة.</p>
-      <div class="row">
-        <button class="primary" id="exportBtn">تصدير نسخة</button>
-        <button class="ghost" id="importBtn">استيراد نسخة</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <!-- ===== المرضى ===== -->
+    <section id="panePatients" hidden>
+      <div class="card">
+        <div class="hd"><span class="ico">👥</span> بحث عن مريض</div>
+        <div class="bd">
+          <input id="sQuery" placeholder="اسم / كود / تليفون" autocomplete="off">
+          <div id="sResults" style="margin-top:8px"></div>
+        </div>
       </div>
-      <div id="importInfo" class="muted" style="margin-top:8px"></div>
-    </div>
-    <div class="card">
-      <h2>أرقام</h2>
-      <div id="dataStats" class="muted"></div>
-      <div class="row" style="margin-top:12px"><button class="ghost" id="wipeBtn" style="color:#c0392b">مسح كل البيانات</button></div>
-    </div>
-  </section>
-</main>
-<div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer;box-shadow:0 -2px 10px rgba(0,0,0,.15)">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-1715"></script>
+      <div class="card" id="sPatientCard" hidden></div>
+    </section>
+
+    <!-- ===== إعدادات الخدمات ===== -->
+    <section id="paneServices" hidden>
+      <div class="card">
+        <div class="hd"><span class="ico">⚙️</span> إعدادات الخدمات</div>
+        <div class="bd">
+          <p class="muted">عدّل الاسم أو السعر أو احذف خدمة. التعديل بيأثر على الزيارات الجديدة، والزيارات القديمة بتفضل بسعرها.</p>
+          <div id="svcSettings" style="margin-top:10px"></div>
+          <div class="row" style="margin-top:12px"><button class="ghost" id="addSvcBtn2">+ خدمة جديدة</button></div>
+          <div id="svcNew2" hidden style="margin-top:10px">
+            <div class="row">
+              <div style="flex:2 1 180px"><label for="nsName2">اسم الخدمة</label><input id="nsName2" placeholder="مثال: كشف عام"></div>
+              <div><label for="nsPrice2">السعر (ج.م)</label><input id="nsPrice2" type="number" min="0" step="5" value="100" inputmode="numeric"></div>
+              <div style="flex:0 0 auto"><button class="primary" id="nsSave2">حفظ الخدمة</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== النسخ الاحتياطي ===== -->
+    <section id="paneData" hidden>
+      <div class="card">
+        <div class="hd"><span class="ico">💾</span> نسخة احتياطية</div>
+        <div class="bd">
+          <p class="muted">البيانات على الجهاز ده بس. نزّل نسخة كل فترة.</p>
+          <div class="row">
+            <button class="primary" id="exportBtn">تصدير نسخة</button>
+            <button class="ghost" id="importBtn">استيراد نسخة</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </div>
+          <div id="importInfo" class="muted" style="margin-top:8px"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="hd"><span class="ico">🔢</span> أرقام</div>
+        <div class="bd">
+          <div id="dataStats" class="muted"></div>
+          <div class="row" style="margin-top:12px"><button class="ghost" id="wipeBtn" style="color:#c0392b">مسح كل البيانات</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer">فيه تحديث جديد — اضغط للتحديث</div>
+<script src="system.js?v=20261219-1730"></script>
 </body>
 </html>
