@@ -137,6 +137,17 @@ tr.hit{cursor:pointer}
   .fieldgrid{grid-template-columns:1fr}
   main{padding:10px 8px 70px}
 }
+
+.svc-row{cursor:pointer}
+.svc-row .sinfo{min-width:0}
+.svc-row .cnt{background:var(--teal);color:#fff;border-radius:999px;min-width:30px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.82rem;padding:0 8px}
+.svc-row{grid-template-columns:auto 1fr auto}
+.sumline{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.sumline:last-child{border-bottom:0}
+.sumline .sname{font-weight:800;font-size:.88rem}
+.sumline .sqty{display:flex;align-items:center;gap:6px}
+.sumline .sqty b{min-width:18px;text-align:center;font-weight:900}
+.sumline .stot{font-weight:900;color:var(--navy);min-width:64px;text-align:left}
 </style>
 </head>
 <body>
@@ -411,6 +422,6 @@ tr.hit{cursor:pointer}
 </div>
 
 <div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-1830"></script>
+<script src="system.js?v=20261219-1845"></script>
 </body>
 </html>
