@@ -689,7 +689,7 @@
   function saveUsers(list) { return setMeta('users', list); }
 
   function seedDoctor(list) {
-    /* الأدوار النهائية: «هشام أحمد» دكتور و«يوسف أشرف» ريسبشن (الدخول بالاسم أو الإيميل) */
+    /* الأدوار النهائية: «هشام أحمد» دكتور و«يوسف أشرف» ريسبشن — الدخول بالاسم بس، ومفيش إيميل معروض */
     var changed = false;
     return getMeta('roleFix2').then(function (m) {
       var fixed = !!(m && m.v);
@@ -701,12 +701,11 @@
         }
         if (n.indexOf('يوسف') >= 0) {
           if (n !== 'يوسف أشرف') { u.username = 'يوسف أشرف'; changed = true; }
-          if (!u.email) { u.email = 'joashrf741@gmail.com'; changed = true; }
           if (!fixed && u.role === 'admin') { u.role = 'reception'; changed = true; }
         }
       });
       if (!list.some(function (u) { return (u.username || '').indexOf('يوسف') >= 0; })) {
-        list.push({ id: 'u_you_' + Date.now(), username: 'يوسف أشرف', email: 'joashrf741@gmail.com', role: 'reception', active: true, createdAt: nowStamp() });
+        list.push({ id: 'u_you_' + Date.now(), username: 'يوسف أشرف', role: 'reception', active: true, createdAt: nowStamp() });
         changed = true;
       }
       if (!list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
@@ -737,7 +736,7 @@
     var act = users.filter(function (u) { return u.active !== false; });
     sel.innerHTML = act.map(function (u) {
       var rt = roleTag(u);
-      return '<option value="' + esc(u.username) + '">' + esc(u.username) + (u.email ? ' (' + esc(u.email) + ')' : '') + (rt ? ' — ' + rt : '') + '</option>';
+      return '<option value="' + esc(u.username) + '">' + esc(u.username) + (rt ? ' — ' + rt : '') + '</option>';
     }).join('') || '<option value="">— مفيش حسابات —</option>';
     sel.hidden = !act.length;
   }
@@ -755,7 +754,7 @@
     } else {
       $('lockTitle').textContent = 'دخول النظام';
       $('lockSub').textContent = 'اختار حسابك من القايمة أو اكتب اسمك.';
-      $('loginNewLabel').textContent = 'أو اكتب اسم أو إيميل (اسم جديد = حساب جديد)';
+      $('loginNewLabel').textContent = 'أو اكتب اسم جديد (هيتعمل حساب جديد)';
       $('lockGo').textContent = 'دخول';
     }
     setTimeout(function () { try { $('loginNewName').focus(); } catch (e) {} }, 100);
