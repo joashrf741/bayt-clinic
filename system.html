@@ -157,6 +157,15 @@ tr.hit{cursor:pointer}
 td.due{font-weight:900;color:#c0392b}
 td.due.zero{color:#1e8e5a}
 .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.adjbox{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.adjgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.adjgrid select,.adjgrid input{padding:8px 9px;font-size:.85rem}
+.adjline{display:flex;justify-content:space-between;font-size:.84rem;font-weight:800;margin-top:6px}
+.adjline .minus{color:#c0392b}
+.adjline .plus{color:#1e8e5a}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:120;background:#1e8e5a;color:#fff;font-weight:900;padding:12px 20px;border-radius:12px;box-shadow:0 8px 26px rgba(16,42,67,.28);font-size:.92rem}
+.toast[hidden]{display:none!important}
+@media print{.toast{display:none!important}}
 #todayList table{min-width:900px}
 </style>
 </head>
@@ -273,6 +282,20 @@ td.due.zero{color:#1e8e5a}
                 <div class="dueout"><span class="muted">المتبقي</span><div id="dueOut">0 ج.م</div></div>
               </div>
               <p class="muted" id="paidHint" style="margin:6px 0 0;font-size:.76rem">سيب خانة المدفوع فاضية = مدفوع بالكامل.</p>
+              <div style="margin-top:10px">
+                <label for="payMethod">طريقة الدفع</label>
+                <select id="payMethod"><option>كاش</option><option>فودافون كاش</option><option>إنستاباي</option><option>فيزا</option></select>
+              </div>
+              <div class="adjbox">
+                <label>خصم / زيادة على الإجمالي</label>
+                <div class="adjgrid">
+                  <select id="adjKind"><option value="none">مفيش</option><option value="discount">خصم</option><option value="extra">زيادة</option></select>
+                  <select id="adjMode"><option value="amount">مبلغ (ج.م)</option><option value="percent">نسبة %</option></select>
+                </div>
+                <input id="adjValue" type="number" min="0" step="5" inputmode="numeric" placeholder="القيمة">
+                <input id="adjReason" placeholder="سبب الخصم/الزيادة (اختياري)" style="margin-top:8px">
+                <div class="adjline" id="adjLine" hidden><span id="adjLabel">—</span><span id="adjAmount">0 ج.م</span></div>
+              </div>
               <p class="err" id="mainErr" hidden></p>
               <div class="row" style="margin-top:12px">
                 <button class="primary" id="saveBtn" style="flex:1 1 auto">✓ تسجيل الزيارة والمبلغ</button>
@@ -321,6 +344,20 @@ td.due.zero{color:#1e8e5a}
         </div>
       </div>
       <div class="card"><div class="hd"><span class="ico">💵</span> الإجماليات</div><div class="bd"><div class="stat" id="moneyStats"></div></div></div>
+      <div class="card"><div class="hd"><span class="ico">💳</span> طرق الدفع</div><div class="bd"><div id="payStats"></div></div></div>
+      <div class="card">
+        <div class="hd"><span class="ico">🧾</span> تسوية الدرج (كاش)</div>
+        <div class="bd">
+          <div class="row">
+            <div><label for="stDate">اليوم</label><input id="stDate" type="date"></div>
+            <div><label for="stOpen">كاش افتتاحي (ج.م)</label><input id="stOpen" type="number" min="0" step="50" inputmode="numeric" placeholder="0"></div>
+            <div><label for="stCount">الكاش المعدود آخر اليوم (ج.م)</label><input id="stCount" type="number" min="0" step="50" inputmode="numeric" placeholder="0"></div>
+            <div style="flex:0 0 auto"><button class="primary" id="stSave">حفظ التسوية</button></div>
+          </div>
+          <div id="stOut" class="stat" style="margin-top:10px"></div>
+          <p class="muted" id="stNote" style="margin:8px 0 0"></p>
+        </div>
+      </div>
       <div class="card"><div class="hd"><span class="ico">🧮</span> عدد كل خدمة</div><div class="bd"><div id="svcStats"></div></div></div>
       <div class="card"><div class="hd"><span class="ico">👤</span> مين عمل كام</div><div class="bd"><div id="byUser"></div></div></div>
       <div class="card"><div class="hd"><span class="ico">📋</span> الحالات</div><div class="bd"><div id="moneyList"></div></div></div>
@@ -430,7 +467,8 @@ td.due.zero{color:#1e8e5a}
     </div>
   </div>
 </div>
+<div id="toast" class="toast" hidden></div>
 <div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-2020"></script>
+<script src="system.js?v=20261219-2050"></script>
 </body>
 </html>
