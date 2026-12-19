@@ -773,7 +773,7 @@
     $('importFile').onchange = function () { if (this.files && this.files[0]) importAll(this.files[0]); };
     $('wipeBtn').onclick = wipeAll;
 
-    $('lockNow').onclick = function () { location.reload(); };
+    if ($('lockNow')) { $('lockNow').onclick = function () { location.reload(); }; }
   }
 
   function startApp() {
