@@ -653,22 +653,32 @@
   function saveUsers(list) { return setMeta('users', list); }
 
   function seedDoctor(list) {
-    /* توحيد الحسابات المطلوبة: هشام أحمد (دكتور) + يوسف أشرف عبد القادر (أدمن بإيميل) */
+    /* الأسماء النهائية: «هشام أحمد» دكتور و«يوسف أشرف» أدمن (دخول بالإيميل كمان) */
     var changed = false;
     list.forEach(function (u) {
-      if ((u.username || '').indexOf('هشام') >= 0 && u.username !== 'هشام أحمد') {
-        u.username = 'هشام أحمد'; u.role = 'doctor'; changed = true;
-      }
+      var n = u.username || '';
+      if (n.indexOf('هشام') >= 0 && n !== 'هشام أحمد') { u.username = 'هشام أحمد'; u.role = 'doctor'; changed = true; }
+      if (n.indexOf('يوسف') >= 0 && n !== 'يوسف أشرف') { u.username = 'يوسف أشرف'; u.role = 'admin'; u.email = 'joashrf741@gmail.com'; changed = true; }
     });
-    if (!list.some(function (u) { return u.username === 'يوسف أشرف عبد القادر'; })) {
-      list.push({ id: 'u_you_' + Date.now(), username: 'يوسف أشرف عبد القادر', email: 'joashrf741@gmail.com', role: 'admin', active: true, createdAt: nowStamp() });
+    if (!list.some(function (u) { return (u.username || '').indexOf('يوسف') >= 0; })) {
+      list.push({ id: 'u_you_' + Date.now(), username: 'يوسف أشرف', email: 'joashrf741@gmail.com', role: 'admin', active: true, createdAt: nowStamp() });
       changed = true;
     }
     if (!list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
       list.push({ id: 'u_doc_' + Date.now(), username: 'هشام أحمد', role: 'doctor', active: true, createdAt: nowStamp() });
       changed = true;
     }
-    return (changed ? saveUsers(list) : Promise.resolve(list)).then(function () { return list; });
+    return (changed ? saveUsers(list) : Promise.resolve(list)).then(function () {
+      return getAll('visits').then(function (visits) {
+        var dirty = [];
+        visits.forEach(function (v) {
+          var b = v.by || '';
+          if (b === 'يوسف أشرف عبد القادر' || (b.indexOf('يوسف') >= 0 && b !== 'يوسف أشرف')) { v.by = 'يوسف أشرف'; dirty.push(v); }
+          else if (b.indexOf('هشام') >= 0 && b !== 'هشام أحمد') { v.by = 'هشام أحمد'; dirty.push(v); }
+        });
+        return dirty.length ? Promise.all(dirty.map(function (v) { return put('visits', v); })) : null;
+      }).then(function () { return list; });
+    });
   }
 
   function fillLoginUsers(users) {
