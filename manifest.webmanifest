@@ -1,0 +1,12 @@
+{
+  "name": "سيستم العيادة — بيت الشفاء",
+  "short_name": "سيستم العيادة",
+  "start_url": "system.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f7f6",
+  "theme_color": "#054a48",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": []
+}
