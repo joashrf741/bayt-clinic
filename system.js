@@ -459,7 +459,7 @@
       }) : all;
       if (!all.length) { $('todayList').innerHTML = '<p class="muted">مفيش زيارات النهاردة.</p>'; return; }
       if (!list.length) { $('todayList').innerHTML = '<p class="muted">مفيش نتايج في زيارات النهاردة.</p>'; return; }
-      $('todayList').innerHTML = '<table><thead><tr><th>الوقت</th><th>الكود</th><th>الاسم</th><th>الهاتف</th><th>الخدمات</th><th>النوع</th><th>بواسطة</th><th>الإجمالي</th><th></th></tr></thead><tbody>' +
+      $('todayList').innerHTML = '<table><thead><tr><th>الوقت</th><th>الكود</th><th>الاسم</th><th>الهاتف</th><th>الخدمات</th><th>نوع الفاتورة</th><th>بواسطة</th><th>الإجمالي</th><th></th></tr></thead><tbody>' +
         list.map(function (v) {
           var s = (v.items || []).map(function (i) { return i.name + (i.qty > 1 ? ' ×' + i.qty : ''); }).join(' + ');
           return '<tr><td class="muted">' + esc(String(v.at).slice(11)) + '</td><td><span class="pill">' + esc(v.patientCode) + '</span></td>' +
@@ -487,7 +487,7 @@
         '<div class="kv"><span class="muted">الاسم</span><span><strong>' + esc(v.name) + '</strong></span></div>' +
         '<div class="kv"><span class="muted">الهاتف</span><span dir="ltr">' + esc(v.phone || '—') + '</span></div>' +
         '<div class="kv"><span class="muted">الوقت</span><span>' + esc(String(v.at).replace('T', ' ').slice(0, 16)) + '</span></div>' +
-        '<div class="kv"><span class="muted">نوع الزيارة</span><span><span class="pill' + (v.source === 'موقع' ? ' site' : '') + '">' + esc(v.source) + '</span></span></div>' +
+        '<div class="kv"><span class="muted">نوع الفاتورة</span><span><span class="pill' + (v.source === 'موقع' ? ' site' : '') + '">' + esc(v.source) + '</span></span></div>' +
         '<div class="kv" style="display:block"><div class="muted" style="margin-bottom:4px">الخدمات</div><div>' + items + '</div></div>' +
         '<div class="kv"><span class="muted">الإجمالي</span><span><strong>' + money(v.total) + ' ج.م</strong></span></div>' +
         '<div class="kv"><span class="muted">بواسطة</span><span>' + esc(v.by || 'غير معروف') + '</span></div>' +
