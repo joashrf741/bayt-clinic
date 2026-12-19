@@ -349,7 +349,27 @@ tr.hit{cursor:pointer}
   </main>
 </div>
 
+
+<div id="npModal" hidden style="position:fixed;inset:0;background:rgba(20,40,55,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fff;border-radius:16px;width:100%;max-width:420px;overflow:hidden;box-shadow:0 12px 40px rgba(16,42,67,.3)">
+    <div style="background:var(--navy);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:8px;font-weight:900">👤 مريض جديد</div>
+    <div style="padding:16px">
+      <label for="npName">اسم المريض</label>
+      <input id="npName" placeholder="الاسم بالكامل" autocomplete="off" style="margin-bottom:10px">
+      <label for="npPhone">رقم التليفون</label>
+      <input id="npPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx" dir="ltr" style="margin-bottom:10px">
+      <label for="npAge">السن (اختياري)</label>
+      <input id="npAge" type="number" min="0" max="120" inputmode="numeric" placeholder="—">
+      <p class="err" id="npErr" hidden></p>
+      <div class="row" style="margin-top:14px">
+        <button class="primary" id="npSave" style="flex:1 1 auto">إضافة</button>
+        <button class="ghost" id="npCancel" style="flex:0 0 auto">إلغاء</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-1745"></script>
+<script src="system.js?v=20261219-1755"></script>
 </body>
 </html>
