@@ -653,20 +653,22 @@
   function saveUsers(list) { return setMeta('users', list); }
 
   function seedDoctor(list) {
-    /* توحيد اسم حساب الدكتور */
+    /* توحيد الحسابات المطلوبة: هشام أحمد (دكتور) + يوسف أشرف عبد القادر (أدمن بإيميل) */
     var changed = false;
     list.forEach(function (u) {
-      if ((u.username || '').indexOf('هشام') >= 0 && u.username !== 'د هشام') { u.username = 'د هشام'; changed = true; }
-    });
-    var chain = changed ? saveUsers(list) : Promise.resolve(list);
-    return chain.then(function () { return getMeta('seededDoctor'); }).then(function (r) {
-      if (r && r.v) { return list; }
-      if (list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
-        return setMeta('seededDoctor', 1).then(function () { return list; });
+      if ((u.username || '').indexOf('هشام') >= 0 && u.username !== 'هشام أحمد') {
+        u.username = 'هشام أحمد'; u.role = 'doctor'; changed = true;
       }
-      list.push({ id: 'u_doc_' + Date.now(), username: 'د هشام', role: 'doctor', active: true, createdAt: nowStamp() });
-      return saveUsers(list).then(function () { return setMeta('seededDoctor', 1); }).then(function () { return list; });
     });
+    if (!list.some(function (u) { return u.username === 'يوسف أشرف عبد القادر'; })) {
+      list.push({ id: 'u_you_' + Date.now(), username: 'يوسف أشرف عبد القادر', email: 'joashrf741@gmail.com', role: 'admin', active: true, createdAt: nowStamp() });
+      changed = true;
+    }
+    if (!list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
+      list.push({ id: 'u_doc_' + Date.now(), username: 'هشام أحمد', role: 'doctor', active: true, createdAt: nowStamp() });
+      changed = true;
+    }
+    return (changed ? saveUsers(list) : Promise.resolve(list)).then(function () { return list; });
   }
 
   function fillLoginUsers(users) {
@@ -674,7 +676,7 @@
     if (!sel) { return; }
     var act = users.filter(function (u) { return u.active !== false; });
     sel.innerHTML = act.map(function (u) {
-      return '<option value="' + esc(u.username) + '">' + esc(u.username) + ' — ' + roleAr(u.role) + '</option>';
+      return '<option value="' + esc(u.username) + '">' + esc(u.username) + (u.email ? ' (' + esc(u.email) + ')' : '') + ' — ' + roleAr(u.role) + '</option>';
     }).join('') || '<option value="">— مفيش حسابات —</option>';
     sel.hidden = !act.length;
   }
@@ -692,7 +694,7 @@
     } else {
       $('lockTitle').textContent = 'دخول النظام';
       $('lockSub').textContent = 'اختار حسابك من القايمة أو اكتب اسمك.';
-      $('loginNewLabel').textContent = 'أو اكتب اسم جديد (هيتعمل حساب جديد)';
+      $('loginNewLabel').textContent = 'أو اكتب اسم أو إيميل (اسم جديد = حساب جديد)';
       $('lockGo').textContent = 'دخول';
     }
     setTimeout(function () { try { $('loginNewName').focus(); } catch (e) {} }, 100);
@@ -721,7 +723,10 @@
     var err = $('lockErr'); err.hidden = true;
     if (!name) { loginErr('اختار حساب أو اكتب اسمك.'); $('loginNewName').focus(); return; }
     getUsers().then(function (users) {
-      var found = users.filter(function (u) { return (u.username || '').trim() === name; })[0];
+      var key = name.toLowerCase();
+      var found = users.filter(function (u) {
+        return (u.username || '').trim().toLowerCase() === key || (u.email && u.email.toLowerCase() === key);
+      })[0];
       if (found) {
         if (found.active === false) { loginErr('الحساب ده متوقف — كلم الأدمن.'); return; }
         finishLogin(found); return;
