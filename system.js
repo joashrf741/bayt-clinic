@@ -184,7 +184,8 @@
     if (!state.services.length) { box.innerHTML = '<p class="muted">مفيش خدمات — اضغط «+ خدمة جديدة».</p>'; return; }
     box.innerHTML = state.services.map(function (s) {
       var q = +state.qty[s.id] || 0;
-      return '<div class="svc-row" data-id="' + esc(s.id) + '">' +
+      return '<div class="svc-row' + (q > 0 ? ' on' : '') + '" data-id="' + esc(s.id) + '">' +
+        '<div class="sico">🩺</div>' +
         '<div><div class="nm">' + esc(s.name) + '</div><div class="pr">' + money(s.price) + ' ج.م</div></div>' +
         '<div class="qty"><button class="mini" data-act="minus">−</button>' +
         '<input type="number" min="0" step="1" value="' + q + '" data-act="qty" inputmode="numeric">' +
@@ -293,6 +294,7 @@
       if (!p) return;
       state.patient = p; state.mode = 'old';
       $('pName').value = p.name;
+      if ($('pNameView')) { $('pNameView').value = p.name; }
       $('pPhone').value = p.phone || '';
       $('pAge').value = p.age || '';
       $('suggest').innerHTML = '';
@@ -304,6 +306,8 @@
   function resetPatient() {
     state.patient = null; state.mode = 'lookup';
     $('pName').value = ''; $('pPhone').value = ''; $('pAge').value = ''; $('pAddr').value = '';
+    if ($('pNameView')) { $('pNameView').value = ''; }
+    if ($('visitDetail')) { $('visitDetail').hidden = true; }
     $('pStaff').checked = false;
     $('suggest').innerHTML = ''; $('newPatientBox').hidden = true; $('patientNote').textContent = '';
   }
@@ -394,14 +398,38 @@
       }) : all;
       if (!all.length) { $('todayList').innerHTML = '<p class="muted">مفيش زيارات النهاردة.</p>'; return; }
       if (!list.length) { $('todayList').innerHTML = '<p class="muted">مفيش نتايج في زيارات النهاردة.</p>'; return; }
-      $('todayList').innerHTML = '<table><thead><tr><th>الوقت</th><th>الكود</th><th>الاسم</th><th>الهاتف</th><th>الخدمات</th><th>النوع</th><th>الإجمالي</th></tr></thead><tbody>' +
+      $('todayList').innerHTML = '<table><thead><tr><th>الوقت</th><th>الكود</th><th>الاسم</th><th>الهاتف</th><th>الخدمات</th><th>النوع</th><th>الإجمالي</th><th></th></tr></thead><tbody>' +
         list.map(function (v) {
           var s = (v.items || []).map(function (i) { return i.name + (i.qty > 1 ? ' ×' + i.qty : ''); }).join(' + ');
           return '<tr><td class="muted">' + esc(String(v.at).slice(11)) + '</td><td><span class="pill">' + esc(v.patientCode) + '</span></td>' +
             '<td><strong>' + esc(v.name) + '</strong></td><td class="muted" dir="ltr">' + esc(v.phone || (pmap[v.patientId] && pmap[v.patientId].phone) || '—') + '</td><td class="muted">' + esc(s) + '</td>' +
             '<td><span class="pill' + (v.source === 'موقع' ? ' site' : '') + '">' + esc(v.source) + '</span></td>' +
-            '<td><strong>' + money(v.total) + '</strong></td></tr>';
+            '<td><strong>' + money(v.total) + '</strong></td>' +
+            '<td style="text-align:left"><button class="ghost" data-visit="' + esc(v.id) + '" style="padding:6px 11px;font-size:.76rem">عرض التفاصيل</button></td></tr>';
         }).join('') + '</tbody></table>';
+      Array.prototype.forEach.call($('todayList').querySelectorAll('[data-visit]'), function (b) {
+        b.onclick = function () { showVisitDetail(b.getAttribute('data-visit')); };
+      });
+    });
+  }
+
+  function showVisitDetail(id) {
+    var box = $('visitDetail');
+    if (!box) { return; }
+    reqP(tx('visits').get(id)).then(function (v) {
+      if (!v) { return; }
+      var items = (v.items || []).map(function (i) { return i.name + (i.qty > 1 ? ' ×' + i.qty : '') + ' — ' + money((+i.price || 0) * (+i.qty || 0)) + ' ج.م'; }).join('<br>');
+      box.hidden = false;
+      box.innerHTML = '<div class="card" style="margin:0"><div class="hd"><span class="ico">🧾</span> تفاصيل الزيارة</div><div class="bd">' +
+        '<div class="kv"><span class="muted">الكود</span><span><span class="pill">' + esc(v.patientCode) + '</span></span></div>' +
+        '<div class="kv"><span class="muted">الاسم</span><span><strong>' + esc(v.name) + '</strong></span></div>' +
+        '<div class="kv"><span class="muted">الهاتف</span><span dir="ltr">' + esc(v.phone || '—') + '</span></div>' +
+        '<div class="kv"><span class="muted">الوقت</span><span>' + esc(String(v.at).replace('T', ' ').slice(0, 16)) + '</span></div>' +
+        '<div class="kv"><span class="muted">نوع الزيارة</span><span><span class="pill' + (v.source === 'موقع' ? ' site' : '') + '">' + esc(v.source) + '</span></span></div>' +
+        '<div class="kv" style="display:block"><div class="muted" style="margin-bottom:4px">الخدمات</div><div>' + items + '</div></div>' +
+        '<div class="kv"><span class="muted">الإجمالي</span><span><strong>' + money(v.total) + ' ج.م</strong></span></div>' +
+        '<div class="kv"><span class="muted">المدفوع</span><span>' + money(v.paid) + ' ج.م</span></div>' +
+        '</div></div>';
     });
   }
 
@@ -530,7 +558,8 @@
   function setTab(which) {
     ['New', 'Money', 'Patients', 'Services', 'Data'].forEach(function (k) {
       $('pane' + k).hidden = (k !== which);
-      $('tab' + k).classList.toggle('on', k === which);
+      if ($('tab' + k)) { $('tab' + k).classList.toggle('on', k === which); }
+      if ($('rail' + k)) { $('rail' + k).classList.toggle('on', k === which); }
     });
     if (which === 'Money') renderMoney();
     if (which === 'Services') renderSvcSettings();
@@ -628,6 +657,25 @@
 
   /* ---------- ربط ---------- */
   function bind() {
+    $('railNew').onclick = function () { setTab('New'); };
+    $('railMoney').onclick = function () { setTab('Money'); };
+    $('railPatients').onclick = function () { setTab('Patients'); };
+    $('railServices').onclick = function () { setTab('Services'); };
+    $('railData').onclick = function () { setTab('Data'); };
+    $('railExit').onclick = function () {
+      if (!confirm('تقفل الشاشة وترجع لشاشة الدخول؟')) { return; }
+      var lb = $('lockBox');
+      if (lb) { lb.hidden = false; showLock('login'); }
+    };
+    if ($('newPtBtn2')) {
+      $('newPtBtn2').onclick = function () {
+        state.mode = 'new'; state.patient = null;
+        $('newPatientBox').hidden = false;
+        $('patientNote').textContent = 'مريض جديد — اكمل العنوان وهل من العاملين.';
+        if ($('pNameView')) { $('pNameView').value = ($('pName').value || '').trim(); }
+        $('pPhone').focus();
+      };
+    }
     $('tabNew').onclick = function () { setTab('New'); };
     $('tabMoney').onclick = function () { setTab('Money'); };
     $('tabPatients').onclick = function () { setTab('Patients'); };
@@ -647,6 +695,7 @@
     };
 
     $('pName').addEventListener('input', function () {
+      if ($('pNameView')) { $('pNameView').value = this.value; }
       clearTimeout(state.suggestTimer);
       var q = this.value;
       state.patient = null; state.mode = 'lookup';
