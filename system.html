@@ -148,6 +148,16 @@ tr.hit{cursor:pointer}
 .sumline .sqty{display:flex;align-items:center;gap:6px}
 .sumline .sqty b{min-width:18px;text-align:center;font-weight:900}
 .sumline .stot{font-weight:900;color:var(--navy);min-width:64px;text-align:left}
+.payrow{display:flex;gap:10px;align-items:flex-end;margin-top:10px}
+.payrow>div:first-child{flex:1 1 auto;min-width:0}
+.dueout{flex:0 0 auto;text-align:center;background:#f7fafa;border:1px solid var(--line);border-radius:11px;padding:6px 12px;min-width:92px}
+.dueout .muted{font-size:.7rem}
+#dueOut{font-weight:900;color:var(--navy);font-size:1.02rem;line-height:1.25}
+#dueOut.zero{color:#1e8e5a}
+td.due{font-weight:900;color:#c0392b}
+td.due.zero{color:#1e8e5a}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#todayList table{min-width:900px}
 </style>
 </head>
 <body>
@@ -182,6 +192,7 @@ tr.hit{cursor:pointer}
 <div class="shell">
   <aside class="rail">
     <button id="railNew" class="on"><span class="ico">🏠</span>الرئيسية</button>
+    <button id="railToday"><span class="ico">📅</span>زيارات اليوم</button>
     <button id="railMoney"><span class="ico">📊</span>الحسابات</button>
     <button id="railPatients"><span class="ico">👥</span>المرضى</button>
     <button id="railServices"><span class="ico">⚙️</span>الإعدادات</button>
@@ -247,7 +258,7 @@ tr.hit{cursor:pointer}
             <div class="bd">
               <div class="typebtns" id="sourceBox">
                 <label id="srcClinic"><input type="radio" name="src" value="عيادة"><span class="ic">🏥</span> عيادة</label>
-                <label id="srcSite"><input type="radio" name="src" value="موقع"><span class="ic">🏠</span> موقع</label>
+                <label id="srcSite"><input type="radio" name="src" value="ويب سايت"><span class="ic">🌐</span> ويب سايت</label>
               </div>
             </div>
           </div>
@@ -257,9 +268,14 @@ tr.hit{cursor:pointer}
             <div class="bd">
               <div id="sumLines" class="muted">اختار خدمة من فوق.</div>
               <div class="totalbar"><span class="lbl">الإجمالي النهائي</span><span class="big" id="grandTotal">0 ج.م</span></div>
+              <div class="payrow">
+                <div><label for="paidIn">المدفوع (ج.م)</label><input id="paidIn" type="number" min="0" step="5" inputmode="numeric" placeholder="0"></div>
+                <div class="dueout"><span class="muted">المتبقي</span><div id="dueOut">0 ج.م</div></div>
+              </div>
+              <p class="muted" id="paidHint" style="margin:6px 0 0;font-size:.76rem">سيب خانة المدفوع فاضية = مدفوع بالكامل.</p>
               <p class="err" id="mainErr" hidden></p>
               <div class="row" style="margin-top:12px">
-                <button class="primary" id="saveBtn" style="flex:1 1 auto">✓ تسجيل الزيارة وحفظها</button>
+                <button class="primary" id="saveBtn" style="flex:1 1 auto">✓ تسجيل الزيارة والمبلغ</button>
                 <button class="ghost" id="clearBtn" style="flex:0 0 auto">مسح</button>
               </div>
             </div>
@@ -278,6 +294,10 @@ tr.hit{cursor:pointer}
         </div>
       </div>
 
+    </section>
+
+    <!-- ===== زيارات اليوم ===== -->
+    <section id="paneToday" hidden>
       <div class="card">
         <div class="hd"><span class="ico">📅</span> زيارات اليوم <span class="sp"></span><span id="todayStats" class="muted" style="font-weight:800"></span></div>
         <div class="bd">
@@ -411,6 +431,6 @@ tr.hit{cursor:pointer}
   </div>
 </div>
 <div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-1940"></script>
+<script src="system.js?v=20261219-1920"></script>
 </body>
 </html>
