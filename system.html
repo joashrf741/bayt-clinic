@@ -156,18 +156,14 @@ tr.hit{cursor:pointer}
 <div class="lock" id="lockBox" hidden>
   <div class="box">
     <h2 id="lockTitle">دخول النظام</h2>
-    <p class="muted" id="lockSub">اكتب اسم المستخدم وكلمة السر.</p>
-    <label for="loginUser" id="loginUserLabel">اسم المستخدم</label>
-    <input id="loginUser" autocomplete="username" placeholder="admin" style="margin-bottom:8px">
-    <label for="loginPass" id="lockPassLabel">كلمة السر</label>
-    <input id="loginPass" type="password" autocomplete="current-password">
-    <div id="lockPass2Wrap" hidden>
-      <label for="loginPass2">تأكيد كلمة السر</label>
-      <input id="loginPass2" type="password" autocomplete="new-password">
-    </div>
+    <p class="muted" id="lockSub">اختار حسابك من القايمة أو اكتب اسمك.</p>
+    <label for="loginUser">الحساب</label>
+    <select id="loginUser" style="margin-bottom:8px"></select>
+    <label for="loginNewName" id="loginNewLabel">أو اكتب اسم جديد (هيتعمل حساب جديد)</label>
+    <input id="loginNewName" placeholder="اسم الموظف" autocomplete="off">
     <p class="err" id="lockErr" hidden></p>
     <div class="row" style="margin-top:12px"><button class="primary" id="lockGo" style="width:100%">دخول</button></div>
-    <p class="muted" id="lockHint" style="margin-top:10px">حساب الأدمن بيتعمل أول مرة على الجهاز ده، وكل زيارة بتتسجل باسم اللي عملها.</p>
+    <p class="muted" id="lockHint" style="margin-top:10px">كل زيارة بتتسجل باسم اللي داخل.</p>
   </div>
 </div>
 
@@ -345,9 +341,8 @@ tr.hit{cursor:pointer}
           <div id="usersList"></div>
           <div class="row" style="margin-top:12px">
             <div><label for="nuName">اسم المستخدم</label><input id="nuName" placeholder="مثال: reception2" autocomplete="off"></div>
-            <div><label for="nuPass">كلمة السر</label><input id="nuPass" type="password" autocomplete="new-password"></div>
             <div style="flex:0 0 150px"><label for="nuRole">الدور</label>
-              <select id="nuRole"><option value="reception">ريسبشن</option><option value="admin">أدمن</option></select>
+              <select id="nuRole"><option value="reception">ريسبشن</option><option value="doctor">دكتور</option><option value="admin">أدمن</option></select>
             </div>
             <div style="flex:0 0 auto"><button class="primary" id="nuSave">إضافة مستخدم</button></div>
           </div>
@@ -403,25 +398,19 @@ tr.hit{cursor:pointer}
 
 
 <div id="acctModal" hidden style="position:fixed;inset:0;background:rgba(20,40,55,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:16px">
-  <div style="background:#fff;border-radius:16px;width:100%;max-width:430px;overflow:hidden;box-shadow:0 12px 40px rgba(16,42,67,.3)">
+  <div style="background:#fff;border-radius:16px;width:100%;max-width:420px;overflow:hidden;box-shadow:0 12px 40px rgba(16,42,67,.3)">
     <div style="background:var(--navy);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:8px;font-weight:900">👤 حسابي</div>
     <div style="padding:16px">
       <div id="acctBody"></div>
-      <div class="row" style="margin-top:14px">
-        <div><label for="acOld">كلمة السر الحالية</label><input id="acOld" type="password" autocomplete="current-password"></div>
-        <div><label for="acNew">كلمة السر الجديدة</label><input id="acNew" type="password" autocomplete="new-password"></div>
-      </div>
       <p class="err" id="acErr" hidden></p>
-      <div class="row" style="margin-top:12px">
-        <button class="primary" id="acSavePass" style="flex:1 1 auto">تغيير كلمة السر</button>
-        <button class="ghost" id="acLogout" style="flex:0 0 auto;color:#c0392b">خروج</button>
+      <div class="row" style="margin-top:14px">
+        <button class="ghost" id="acLogout" style="flex:1 1 auto;color:#c0392b">خروج</button>
         <button class="ghost" id="acClose" style="flex:0 0 auto">إغلاق</button>
       </div>
     </div>
   </div>
 </div>
-
 <div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-1855"></script>
+<script src="system.js?v=20261219-1910"></script>
 </body>
 </html>
