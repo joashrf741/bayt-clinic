@@ -658,7 +658,7 @@
       if (list.some(function (u) { return (u.username || '').indexOf('هشام') >= 0; })) {
         return setMeta('seededDoctor', 1).then(function () { return list; });
       }
-      list.push({ id: 'u_doc_' + Date.now(), username: 'د. هشام', role: 'doctor', active: true, createdAt: nowStamp() });
+      list.push({ id: 'u_doc_' + Date.now(), username: 'د هشام', role: 'doctor', active: true, createdAt: nowStamp() });
       return saveUsers(list).then(function () { return setMeta('seededDoctor', 1); }).then(function () { return list; });
     });
   }
