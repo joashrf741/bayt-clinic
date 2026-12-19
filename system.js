@@ -1,6 +1,6 @@
 /* ============================================================
    بيت الشفاء — سيستم العيادة (محلي بالكامل، IndexedDB)
-   شاشة واحدة: خدمات + كمية → مريض → عيادة/موقع → تم
+   شاشة واحدة: خدمات + كمية → مريض → عيادة/ويب سايت → تم
    ============================================================ */
 (function () {
   'use strict';
@@ -24,6 +24,10 @@
   function todayKey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1, 2) + '-' + pad(d.getDate(), 2); }
   function nowStamp() { var d = new Date(); return todayKey(d) + ' ' + pad(d.getHours(), 2) + ':' + pad(d.getMinutes(), 2); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* نوع الفاتورة: عيادة / ويب سايت (بيقرا «موقع» القديم كمان) */
+  function srcOf(s) { s = String(s == null ? '' : s); return s === 'موقع' ? 'ويب سايت' : s; }
+  function isSite(s) { return srcOf(s) === 'ويب سايت'; }
 
   function normAr(s) {
     return String(s == null ? '' : s)
@@ -203,8 +207,27 @@
     renderSummary();
   }
 
+  function paidValue() {
+    var el = $('paidIn');
+    if (!el) { return grandTotal(); }
+    var raw = String(el.value || '').trim();
+    if (raw === '') { return grandTotal(); }
+    var n = +raw;
+    if (isNaN(n) || n < 0) { return grandTotal(); }
+    return Math.min(n, grandTotal());
+  }
+
   function updateTotal() {
-    $('grandTotal').textContent = money(grandTotal()) + ' ج.م';
+    var t = grandTotal();
+    $('grandTotal').textContent = money(t) + ' ج.م';
+    var pin = $('paidIn');
+    if (pin) { pin.placeholder = money(t); if (pin.value !== '' && (+pin.value || 0) > t) { pin.value = t; } }
+    var paid = paidValue(), due = Math.max(0, t - paid);
+    state.paid = paid;
+    if ($('dueOut')) {
+      $('dueOut').textContent = money(due) + ' ج.م';
+      $('dueOut').className = due > 0 ? '' : 'zero';
+    }
     renderSummary();
   }
 
@@ -359,7 +382,7 @@
   function setSource(v) {
     state.source = v;
     $('srcClinic').classList.toggle('on', v === 'عيادة');
-    $('srcSite').classList.toggle('on', v === 'موقع');
+    $('srcSite').classList.toggle('on', isSite(v));
     Array.prototype.forEach.call(document.querySelectorAll('#sourceBox input'), function (r) { r.checked = (r.value === v); });
   }
 
@@ -369,7 +392,7 @@
     var items = state.services.filter(function (s) { return (+state.qty[s.id] || 0) > 0; })
       .map(function (s) { return { name: s.name, price: +s.price || 0, qty: +state.qty[s.id] }; });
     if (!items.length) { err.textContent = 'اختار خدمة وكمية الأول.'; err.hidden = false; return; }
-    if (!state.source) { err.textContent = 'اختار الحالة: عيادة ولا موقع.'; err.hidden = false; return; }
+    if (!state.source) { err.textContent = 'اختار نوع الفاتورة: عيادة ولا ويب سايت.'; err.hidden = false; return; }
 
     var name = ($('pName').value || '').trim();
     if (!state.patient) {
@@ -387,12 +410,14 @@
     }
 
     var doSave = function (patient) {
-      addVisit(patient, { items: items, source: state.source, paid: state.paid }).then(function (v) {
+      addVisit(patient, { items: items, source: state.source, paid: paidValue() }).then(function (v) {
         state.lastVisit = v;
         renderReceipt(v, patient);
         $('receiptCard').hidden = false;
         state.qty = {}; state.paid = null;
+        if ($('paidIn')) { $('paidIn').value = ''; }
         resetPatient(); setSource('');
+        updateTotal();
         renderServices(); refreshAll();
         $('receiptCard').scrollIntoView({ block: 'start', behavior: 'smooth' });
       }).catch(function (e) { err.textContent = 'خطأ في الحفظ: ' + e; err.hidden = false; });
@@ -424,7 +449,7 @@
       '<div class="r-row"><span><strong>الإجمالي</strong></span><span><strong>' + money(v.total) + ' ج.م</strong></span></div>' +
       '<div class="r-row"><span>المدفوع</span><span>' + money(v.paid) + ' ج.م</span></div>' +
       '<div class="r-row"><span>المتبقي</span><span>' + money(v.due) + ' ج.م</span></div>' +
-      '<div class="r-row"><span>الحالة</span><span>' + esc(v.source) + '</span></div>' +
+      '<div class="r-row"><span>نوع الفاتورة</span><span>' + esc(srcOf(v.source)) + '</span></div>' +
       '<div class="r-sep"></div><div class="r-head" style="font-size:.8rem">شكرًا — نتمنى لك الشفاء</div>';
   }
 
@@ -451,24 +476,30 @@
     Promise.all([visitsBetween(todayKey(), todayKey()), getAll('patients')]).then(function (res) {
       var all = res[0], pmap = {};
       res[1].forEach(function (p) { pmap[p.id] = p; });
-      var total = 0; all.forEach(function (v) { total += +v.total || 0; });
-      $('todayStats').innerHTML = 'عدد الحالات: <strong>' + all.length + '</strong> · إجمالي: <strong>' + money(total) + ' ج.م</strong>';
+      var total = 0, paid = 0;
+      all.forEach(function (v) { total += +v.total || 0; paid += (v.paid == null ? (+v.total || 0) : +v.paid || 0); });
+      $('todayStats').innerHTML = 'عدد الحالات: <strong>' + all.length + '</strong> · إجمالي: <strong>' + money(total) + ' ج.م</strong>' +
+        ' · محصّل: <strong>' + money(paid) + ' ج.م</strong> · متبقي: <strong>' + money(Math.max(0, total - paid)) + ' ج.م</strong>';
       var q = normAr(($('todaySearch') ? $('todaySearch').value : '') || '');
       var list = q ? all.filter(function (v) {
         return normAr(v.name || '').indexOf(q) >= 0 || normAr(v.patientCode || '').indexOf(q) >= 0 || String(v.phone || '').indexOf(q) >= 0;
       }) : all;
       if (!all.length) { $('todayList').innerHTML = '<p class="muted">مفيش زيارات النهاردة.</p>'; return; }
       if (!list.length) { $('todayList').innerHTML = '<p class="muted">مفيش نتايج في زيارات النهاردة.</p>'; return; }
-      $('todayList').innerHTML = '<table><thead><tr><th>الوقت</th><th>الكود</th><th>الاسم</th><th>الهاتف</th><th>الخدمات</th><th>نوع الفاتورة</th><th>بواسطة</th><th>الإجمالي</th><th></th></tr></thead><tbody>' +
+      $('todayList').innerHTML = '<div class="tscroll"><table><thead><tr><th>الوقت</th><th>الكود</th><th>الاسم</th><th>الهاتف</th><th>الخدمات</th><th>نوع الفاتورة</th><th>بواسطة</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th></th></tr></thead><tbody>' +
         list.map(function (v) {
           var s = (v.items || []).map(function (i) { return i.name + (i.qty > 1 ? ' ×' + i.qty : ''); }).join(' + ');
+          var pd = (v.paid == null ? (+v.total || 0) : +v.paid || 0);
+          var du = Math.max(0, (+v.total || 0) - pd);
           return '<tr><td class="muted">' + esc(String(v.at).slice(11)) + '</td><td><span class="pill">' + esc(v.patientCode) + '</span></td>' +
             '<td><strong>' + esc(v.name) + '</strong></td><td class="muted" dir="ltr">' + esc(v.phone || (pmap[v.patientId] && pmap[v.patientId].phone) || '—') + '</td><td class="muted">' + esc(s) + '</td>' +
-            '<td><span class="pill' + (v.source === 'موقع' ? ' site' : '') + '">' + esc(v.source) + '</span></td>' +
+            '<td><span class="pill' + (isSite(v.source) ? ' site' : '') + '">' + esc(srcOf(v.source)) + '</span></td>' +
             '<td class="muted">' + esc(v.by || 'غير معروف') + '</td>' +
             '<td><strong>' + money(v.total) + '</strong></td>' +
+            '<td>' + money(pd) + '</td>' +
+            '<td class="due' + (du > 0 ? '' : ' zero') + '">' + money(du) + '</td>' +
             '<td style="text-align:left"><button class="ghost" data-visit="' + esc(v.id) + '" style="padding:6px 11px;font-size:.76rem">عرض التفاصيل</button></td></tr>';
-        }).join('') + '</tbody></table>';
+        }).join('') + '</tbody></table></div>';
       Array.prototype.forEach.call($('todayList').querySelectorAll('[data-visit]'), function (b) {
         b.onclick = function () { showVisitDetail(b.getAttribute('data-visit')); };
       });
@@ -487,11 +518,12 @@
         '<div class="kv"><span class="muted">الاسم</span><span><strong>' + esc(v.name) + '</strong></span></div>' +
         '<div class="kv"><span class="muted">الهاتف</span><span dir="ltr">' + esc(v.phone || '—') + '</span></div>' +
         '<div class="kv"><span class="muted">الوقت</span><span>' + esc(String(v.at).replace('T', ' ').slice(0, 16)) + '</span></div>' +
-        '<div class="kv"><span class="muted">نوع الفاتورة</span><span><span class="pill' + (v.source === 'موقع' ? ' site' : '') + '">' + esc(v.source) + '</span></span></div>' +
+        '<div class="kv"><span class="muted">نوع الفاتورة</span><span><span class="pill' + (isSite(v.source) ? ' site' : '') + '">' + esc(srcOf(v.source)) + '</span></span></div>' +
         '<div class="kv" style="display:block"><div class="muted" style="margin-bottom:4px">الخدمات</div><div>' + items + '</div></div>' +
         '<div class="kv"><span class="muted">الإجمالي</span><span><strong>' + money(v.total) + ' ج.م</strong></span></div>' +
         '<div class="kv"><span class="muted">بواسطة</span><span>' + esc(v.by || 'غير معروف') + '</span></div>' +
-        '<div class="kv"><span class="muted">المدفوع</span><span>' + money(v.paid) + ' ج.م</span></div>' +
+        '<div class="kv"><span class="muted">المدفوع</span><span>' + money(v.paid == null ? v.total : v.paid) + ' ج.م</span></div>' +
+        '<div class="kv"><span class="muted">المتبقي</span><span><strong>' + money(Math.max(0, (+v.total || 0) - (v.paid == null ? (+v.total || 0) : +v.paid || 0))) + ' ج.م</strong></span></div>' +
         '</div></div>';
     });
   }
@@ -505,7 +537,7 @@
       list.forEach(function (v) {
         var t = +v.total || 0, p = +v.paid || 0;
         total += t; paid += p; due += Math.max(0, t - p);
-        if (v.source === 'موقع') site++; else clinic++;
+        if (isSite(v.source)) site++; else clinic++;
         (v.items || []).forEach(function (it) {
           var k = it.name;
           if (!bySvc[k]) bySvc[k] = { qty: 0, sum: 0 };
@@ -516,7 +548,7 @@
       $('moneyStats').innerHTML =
         '<div class="box"><div class="k">عدد الحالات</div><div class="v">' + list.length + '</div></div>' +
         '<div class="box"><div class="k">عيادة</div><div class="v">' + clinic + '</div></div>' +
-        '<div class="box"><div class="k">موقع</div><div class="v">' + site + '</div></div>' +
+        '<div class="box"><div class="k">ويب سايت</div><div class="v">' + site + '</div></div>' +
         '<div class="box"><div class="k">توتال السعر</div><div class="v">' + money(total) + ' ج.م</div></div>' +
         '<div class="box"><div class="k">المحصّل</div><div class="v">' + money(paid) + ' ج.م</div></div>' +
         '<div class="box"><div class="k">المتبقي</div><div class="v">' + money(due) + ' ج.م</div></div>';
@@ -531,7 +563,7 @@
         ? '<table><thead><tr><th>التاريخ</th><th>الكود</th><th>الاسم</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>' +
           list.map(function (v) {
             return '<tr><td class="muted">' + esc(v.date) + '</td><td><span class="pill">' + esc(v.patientCode) + '</span></td><td>' + esc(v.name) +
-              '</td><td>' + esc(v.source) + '</td><td><strong>' + money(v.total) + '</strong></td></tr>';
+              '</td><td>' + esc(srcOf(v.source)) + '</td><td><strong>' + money(v.total) + '</strong></td></tr>';
           }).join('') + '</tbody></table>'
         : '<p class="muted">مفيش حالات.</p>';
     });
@@ -551,7 +583,7 @@
           (vs.length ? '<table><thead><tr><th>التاريخ</th><th>الخدمات</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>' +
             vs.map(function (v) {
               var s = (v.items || []).map(function (i) { return i.name + (i.qty > 1 ? ' ×' + i.qty : ''); }).join(' + ');
-              return '<tr><td class="muted">' + esc(v.at) + '</td><td>' + esc(s) + '</td><td>' + esc(v.source) + '</td><td>' + money(v.total) + '</td></tr>';
+              return '<tr><td class="muted">' + esc(v.at) + '</td><td>' + esc(s) + '</td><td>' + esc(srcOf(v.source)) + '</td><td>' + money(v.total) + '</td></tr>';
             }).join('') + '</tbody></table>' : '<p class="muted">مفيش زيارات.</p>');
       });
     });
@@ -620,18 +652,20 @@
 
   /* ---------- تابات ---------- */
   function setTab(which) {
-    ['New', 'Money', 'Patients', 'Services', 'Data'].forEach(function (k) {
+    ['New', 'Today', 'Money', 'Patients', 'Services', 'Data'].forEach(function (k) {
       $('pane' + k).hidden = (k !== which);
       if ($('tab' + k)) { $('tab' + k).classList.toggle('on', k === which); }
       if ($('rail' + k)) { $('rail' + k).classList.toggle('on', k === which); }
     });
+    if (which === 'Today') renderToday();
     if (which === 'Money') renderMoney();
     if (which === 'Services') { renderSvcSettings(); renderUsers(); }
     if (which === 'Data') renderDataStats();
   }
   function applyHash() {
     var h = (location.hash || '').replace('#', '');
-    if (h === 'money') setTab('Money');
+    if (h === 'today') setTab('Today');
+    else if (h === 'money') setTab('Money');
     else if (h === 'services') setTab('Services');
     else if (h === 'patients') setTab('Patients');
     else if (h === 'data') setTab('Data');
@@ -648,6 +682,8 @@
   var ROLE_AR = { admin: 'أدمن', reception: 'ريسبشن', doctor: 'دكتور' };
 
   function roleAr(r) { return ROLE_AR[r] || 'ريسبشن'; }
+  /* كلمة «أدمن» مش بتتعرض جنب الاسم (الدور فاضل في الخلفية زي ما هو) */
+  function roleTag(u) { return (u && u.role === 'admin') ? '' : roleAr(u && u.role); }
 
   function getUsers() { return getMeta('users').then(function (r) { return (r && r.v) || []; }); }
   function saveUsers(list) { return setMeta('users', list); }
@@ -672,9 +708,11 @@
       return getAll('visits').then(function (visits) {
         var dirty = [];
         visits.forEach(function (v) {
-          var b = v.by || '';
-          if (b === 'يوسف أشرف عبد القادر' || (b.indexOf('يوسف') >= 0 && b !== 'يوسف أشرف')) { v.by = 'يوسف أشرف'; dirty.push(v); }
-          else if (b.indexOf('هشام') >= 0 && b !== 'هشام أحمد') { v.by = 'هشام أحمد'; dirty.push(v); }
+          var b = v.by || '', touched = false;
+          if (b === 'يوسف أشرف عبد القادر' || (b.indexOf('يوسف') >= 0 && b !== 'يوسف أشرف')) { v.by = 'يوسف أشرف'; touched = true; }
+          else if (b.indexOf('هشام') >= 0 && b !== 'هشام أحمد') { v.by = 'هشام أحمد'; touched = true; }
+          if (v.source === 'موقع') { v.source = 'ويب سايت'; touched = true; }
+          if (touched) { dirty.push(v); }
         });
         return dirty.length ? Promise.all(dirty.map(function (v) { return put('visits', v); })) : null;
       }).then(function () { return list; });
@@ -686,7 +724,8 @@
     if (!sel) { return; }
     var act = users.filter(function (u) { return u.active !== false; });
     sel.innerHTML = act.map(function (u) {
-      return '<option value="' + esc(u.username) + '">' + esc(u.username) + (u.email ? ' (' + esc(u.email) + ')' : '') + ' — ' + roleAr(u.role) + '</option>';
+      var rt = roleTag(u);
+      return '<option value="' + esc(u.username) + '">' + esc(u.username) + (u.email ? ' (' + esc(u.email) + ')' : '') + (rt ? ' — ' + rt : '') + '</option>';
     }).join('') || '<option value="">— مفيش حسابات —</option>';
     sel.hidden = !act.length;
   }
@@ -716,7 +755,8 @@
     CURRENT = u;
     try { sessionStorage.setItem('bayt_user', JSON.stringify({ id: u.id, username: u.username, role: u.role })); } catch (e) {}
     var nm = document.querySelector('.userchip .nm');
-    if (nm) { nm.textContent = u.username + ' · ' + roleAr(u.role); }
+    var rt = roleTag(u);
+    if (nm) { nm.textContent = u.username + (rt ? ' · ' + rt : ''); }
   }
 
   function finishLogin(u) {
@@ -816,7 +856,7 @@
       var sum = function (l) { return l.reduce(function (a, v) { return a + (+v.total || 0); }, 0); };
       $('acctBody').innerHTML =
         '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الاسم</span><span><strong>' + esc(CURRENT.username) + '</strong></span></div>' +
-        '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الدور</span><span><span class="pill' + (CURRENT.role === 'admin' ? ' ok' : '') + '">' + roleAr(CURRENT.role) + '</span></span></div>' +
+        (CURRENT.role === 'admin' ? '' : '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الدور</span><span><span class="pill">' + roleAr(CURRENT.role) + '</span></span></div>') +
         '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">زيارات النهاردة</span><span><strong>' + today.length + '</strong> · ' + money(sum(today)) + ' ج.م</span></div>' +
         '<div style="display:flex;justify-content:space-between;padding:7px 0"><span class="muted">إجمالي زياراته</span><span><strong>' + all.length + '</strong> · ' + money(sum(all)) + ' ج.م</span></div>';
       $('acctModal').hidden = false;
@@ -889,18 +929,21 @@
       r.addEventListener('change', function () { setSource(this.value); });
     });
 
+    if ($('paidIn')) { $('paidIn').addEventListener('input', function () { updateTotal(); }); }
     $('saveBtn').onclick = save;
     $('clearBtn').onclick = function () {
       state.qty = {}; state.paid = null;
+      if ($('paidIn')) { $('paidIn').value = ''; }
       resetPatient(); setSource(''); $('mainErr').hidden = true;
-      renderServices();
+      renderServices(); updateTotal();
     };
     $('printBtn').onclick = function () { window.print(); };
     $('nextBtn').onclick = function () {
       $('receiptCard').hidden = true;
       state.qty = {}; state.paid = null;
+      if ($('paidIn')) { $('paidIn').value = ''; }
       resetPatient(); setSource(''); $('mainErr').hidden = true;
-      renderServices(); $('pName').focus();
+      renderServices(); updateTotal(); $('pName').focus();
     };
 
     if ($('todaySearch')) { $('todaySearch').addEventListener('input', function () { renderToday(); }); }
