@@ -117,6 +117,7 @@ tr.hit{cursor:pointer}
 #visitDetail .kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-size:.88rem}
 #visitDetail .kv:last-child{border-bottom:0}
 /* ================= lock ================= */
+#npModal[hidden]{display:none!important}
 .lock[hidden]{display:none!important}
 .lock{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
 .lock .box{background:#fff;border-radius:16px;padding:22px;width:100%;max-width:360px}
@@ -141,17 +142,19 @@ tr.hit{cursor:pointer}
 
 <div class="lock" id="lockBox" hidden>
   <div class="box">
-    <h2 id="lockTitle">نظام استقبال العيادة</h2>
-    <p class="muted" id="lockSub">اكتب كلمة السر للدخول.</p>
-    <label for="lockPass" id="lockPassLabel">كلمة السر</label>
-    <input id="lockPass" type="password" autocomplete="current-password">
+    <h2 id="lockTitle">دخول النظام</h2>
+    <p class="muted" id="lockSub">اكتب اسم المستخدم وكلمة السر.</p>
+    <label for="loginUser" id="loginUserLabel">اسم المستخدم</label>
+    <input id="loginUser" autocomplete="username" placeholder="admin" style="margin-bottom:8px">
+    <label for="loginPass" id="lockPassLabel">كلمة السر</label>
+    <input id="loginPass" type="password" autocomplete="current-password">
     <div id="lockPass2Wrap" hidden>
-      <label for="lockPass2">تأكيد كلمة السر</label>
-      <input id="lockPass2" type="password" autocomplete="new-password">
+      <label for="loginPass2">تأكيد كلمة السر</label>
+      <input id="loginPass2" type="password" autocomplete="new-password">
     </div>
     <p class="err" id="lockErr" hidden></p>
-    <div class="row" style="margin-top:10px"><button class="primary" id="lockGo">دخول</button></div>
-    <p class="muted" id="lockHint" style="margin-top:8px">كلمة السر بتتخزن مشفّرة على الجهاز ده بس.</p>
+    <div class="row" style="margin-top:12px"><button class="primary" id="lockGo" style="width:100%">دخول</button></div>
+    <p class="muted" id="lockHint" style="margin-top:10px">حساب الأدمن بيتعمل أول مرة على الجهاز ده، وكل زيارة بتتسجل باسم اللي عملها.</p>
   </div>
 </div>
 
@@ -290,6 +293,7 @@ tr.hit{cursor:pointer}
       </div>
       <div class="card"><div class="hd"><span class="ico">💵</span> الإجماليات</div><div class="bd"><div class="stat" id="moneyStats"></div></div></div>
       <div class="card"><div class="hd"><span class="ico">🧮</span> عدد كل خدمة</div><div class="bd"><div id="svcStats"></div></div></div>
+      <div class="card"><div class="hd"><span class="ico">👤</span> مين عمل كام</div><div class="bd"><div id="byUser"></div></div></div>
       <div class="card"><div class="hd"><span class="ico">📋</span> الحالات</div><div class="bd"><div id="moneyList"></div></div></div>
     </section>
 
@@ -320,6 +324,21 @@ tr.hit{cursor:pointer}
               <div style="flex:0 0 auto"><button class="primary" id="nsSave2">حفظ الخدمة</button></div>
             </div>
           </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="hd"><span class="ico">👥</span> المستخدمون (أكونت لكل ريسبشن)</div>
+        <div class="bd">
+          <div id="usersList"></div>
+          <div class="row" style="margin-top:12px">
+            <div><label for="nuName">اسم المستخدم</label><input id="nuName" placeholder="مثال: reception2" autocomplete="off"></div>
+            <div><label for="nuPass">كلمة السر</label><input id="nuPass" type="password" autocomplete="new-password"></div>
+            <div style="flex:0 0 150px"><label for="nuRole">الدور</label>
+              <select id="nuRole"><option value="reception">ريسبشن</option><option value="admin">أدمن</option></select>
+            </div>
+            <div style="flex:0 0 auto"><button class="primary" id="nuSave">إضافة مستخدم</button></div>
+          </div>
+          <p class="err" id="nuErr" hidden></p>
         </div>
       </div>
     </section>
@@ -370,6 +389,6 @@ tr.hit{cursor:pointer}
 </div>
 
 <div id="updBar" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#ffd200;color:#12312f;font-weight:900;text-align:center;padding:11px 12px;cursor:pointer">فيه تحديث جديد — اضغط للتحديث</div>
-<script src="system.js?v=20261219-1755"></script>
+<script src="system.js?v=20261219-1810"></script>
 </body>
 </html>
