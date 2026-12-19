@@ -795,6 +795,47 @@
     });
   }
 
+  function openAcct() {
+    if (!CURRENT) { return; }
+    $('acErr').hidden = true; $('acOld').value = ''; $('acNew').value = '';
+    Promise.all([visitsBetween(todayKey(), todayKey()), getAll('visits')]).then(function (res) {
+      var today = res[0].filter(function (v) { return v.by === CURRENT.username; });
+      var all = res[1].filter(function (v) { return v.by === CURRENT.username; });
+      var sum = function (l) { return l.reduce(function (a, v) { return a + (+v.total || 0); }, 0); };
+      $('acctBody').innerHTML =
+        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الاسم</span><span><strong>' + esc(CURRENT.username) + '</strong></span></div>' +
+        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">اسم المستخدم</span><span>' + esc(CURRENT.username) + '</span></div>' +
+        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">الدور</span><span><span class="pill' + (CURRENT.role === 'admin' ? ' ok' : '') + '">' + (CURRENT.role === 'admin' ? 'أدمن' : 'ريسبشن') + '</span></span></div>' +
+        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line)"><span class="muted">زيارات النهاردة</span><span><strong>' + today.length + '</strong> · ' + money(sum(today)) + ' ج.م</span></div>' +
+        '<div class="kv" style="display:flex;justify-content:space-between;padding:7px 0"><span class="muted">إجمالي زياراته</span><span><strong>' + all.length + '</strong> · ' + money(sum(all)) + ' ج.م</span></div>';
+      $('acctModal').hidden = false;
+    });
+  }
+
+  function changeMyPass() {
+    var oldp = $('acOld').value || '', newp = $('acNew').value || '';
+    var err = $('acErr'); err.hidden = true;
+    if (!CURRENT) { return; }
+    if (newp.length < 4) { err.textContent = 'كلمة السر الجديدة ٤ حروف/أرقام على الأقل.'; err.hidden = false; return; }
+    getUsers().then(function (list) {
+      var u = list.filter(function (x) { return x.id === CURRENT.id; })[0];
+      if (!u) { return; }
+      return hashPass(oldp, u.salt).then(function (h) {
+        if (h !== u.pass) { err.textContent = 'كلمة السر الحالية غلط.'; err.hidden = false; return; }
+        var salt = hex(crypto.getRandomValues(new Uint8Array(8)));
+        return hashPass(newp, salt).then(function (nh) {
+          u.salt = salt; u.pass = nh;
+          return saveUsers(list).then(function () {
+            $('acOld').value = ''; $('acNew').value = '';
+            err.textContent = ''; err.hidden = true;
+            alert('كلمة السر اتغيرت.');
+            $('acctModal').hidden = true;
+          });
+        });
+      });
+    });
+  }
+
   function logout() {
     try { sessionStorage.removeItem('bayt_user'); } catch (e) {}
     CURRENT = null;
@@ -810,6 +851,11 @@
     $('railData').onclick = function () { setTab('Data'); };
     $('railExit').onclick = function () { logout(); };
     if ($('nuSave')) { $('nuSave').onclick = addUser; }
+    var uc = document.querySelector('.userchip');
+    if (uc) { uc.onclick = openAcct; }
+    if ($('acClose')) { $('acClose').onclick = function () { $('acctModal').hidden = true; }; }
+    if ($('acSavePass')) { $('acSavePass').onclick = changeMyPass; }
+    if ($('acLogout')) { $('acLogout').onclick = function () { $('acctModal').hidden = true; logout(); }; }
     if ($('newPtBtn2')) { $('newPtBtn2').onclick = openNewPatient; }
     if ($('npCancel')) { $('npCancel').onclick = function () { $('npModal').hidden = true; }; }
     if ($('npSave')) { $('npSave').onclick = saveNewPatient; }
